@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useReducedMotion } from "framer-motion";
 
-import { NoteGenProductShowcase } from "@/app/[lang]/(home)/hero";
+import { NoteGenDeviceShowcase } from "@/components/home/note-gen-demo";
 
 type DemoLanguage = "cn" | "en";
 
@@ -11,46 +11,36 @@ const demoCopy = {
   cn: {
     section: "晚餐安排",
     sentence: "湖滨餐厅已预约 19:00 靠窗座位。",
-    mobileTitle: "周末杭州行程",
-    mobileIntro: "两天以西湖、象山和城西为主，减少跨区往返。",
-    mobileOverview: "行程概览",
-    mobilePoints: ["周六：西湖慢走、象山校区", "周日：法喜寺、天目里"],
-    mobileSection: "晚餐安排",
-    mobileDay: "周六 · 西湖与象山",
-    mobileSchedule: [
-      ["09:00–12:00", "西湖慢走", "从曲院风荷出发，沿北山街走到孤山。"],
-      ["12:15–13:30", "午餐", "在孤山附近简单吃面，避开热门餐厅排队。"],
-      ["15:00–17:30", "中国美院象山校区", "从西湖打车前往象山，重点看建筑与公共空间。"],
-      ["19:00", "杭帮菜晚餐", "选择收藏里的餐厅，提前预约靠窗座位。"],
-    ],
-    mobileNextDay: "周日 · 法喜寺与天目里",
-    remoteDevice: "iPhone",
   },
   en: {
     section: "Dinner plan",
-    sentence: "Window table booked by the lake for 19:00.",
-    mobileTitle: "Weekend in Hangzhou",
-    mobileIntro: "Two relaxed days around West Lake, Xiangshan, and the west side.",
-    mobileOverview: "Itinerary overview",
-    mobilePoints: ["Saturday: West Lake and Xiangshan", "Sunday: Faxi Temple and Tianmuli"],
-    mobileSection: "Dinner plan",
-    mobileDay: "Saturday · West Lake and Xiangshan",
-    mobileSchedule: [
-      ["09:00–12:00", "West Lake walk", "Start at Quyuan Garden and follow Beishan Road to Solitary Hill."],
-      ["12:15–13:30", "Lunch", "Grab noodles near Solitary Hill and skip the busiest queues."],
-      ["15:00–17:30", "Xiangshan campus", "Explore the architecture and public spaces around the campus."],
-      ["19:00", "Hangzhou dinner", "Use the saved restaurant and reserve a window table."],
-    ],
-    mobileNextDay: "Sunday · Faxi Temple and Tianmuli",
-    remoteDevice: "iPhone",
+    sentence: "Window table booked at a Paris bistro for 19:00.",
   },
 } as const;
 
+const SyncProgress = createContext({ desktop: 0, mobile: 0 });
+
 export function MarkdownSyncDemo({ lang }: { lang: DemoLanguage }) {
   const copy = demoCopy[lang];
+
+  return (
+    <div className="pb-8 sm:pb-12">
+      <SyncPlayback sentenceLength={Array.from(copy.sentence).length}>
+        <NoteGenDeviceShowcase
+          lang={lang}
+          writingUpdate={{
+            desktop: <SyncNoteUpdate copy={copy} device="desktop" />,
+            mobile: <SyncNoteUpdate copy={copy} device="mobile" />,
+          }}
+        />
+      </SyncPlayback>
+    </div>
+  );
+}
+
+function SyncPlayback({ sentenceLength, children }: { sentenceLength: number; children: ReactNode }) {
   const reduceMotion = useReducedMotion();
   const [tick, setTick] = useState(0);
-  const sentenceLength = Array.from(copy.sentence).length;
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -58,99 +48,43 @@ export function MarkdownSyncDemo({ lang }: { lang: DemoLanguage }) {
     return () => window.clearInterval(timer);
   }, [reduceMotion]);
 
-  const cycleLength = sentenceLength + 25;
-  const cycle = reduceMotion ? sentenceLength + 10 : tick % cycleLength;
-  const mobileCount = cycle < sentenceLength
-    ? cycle
-    : cycle < sentenceLength + 15
-      ? sentenceLength
-      : 0;
-  const desktopCount = cycle < 5
-    ? 0
-    : cycle < sentenceLength + 5
-      ? Math.min(cycle - 5, sentenceLength)
-      : cycle < sentenceLength + 15
-        ? sentenceLength
-        : 0;
-  const mobileText = Array.from(copy.sentence).slice(0, mobileCount).join("");
-  const desktopText = Array.from(copy.sentence).slice(0, desktopCount).join("");
+  const cycle = reduceMotion ? sentenceLength + 10 : tick % (sentenceLength + 25);
+  const updating = cycle < sentenceLength + 15;
+  const mobile = updating ? Math.min(cycle, sentenceLength) : 0;
+  const desktop = updating ? Math.max(0, Math.min(cycle - 5, sentenceLength)) : 0;
+
+  return <SyncProgress.Provider value={{ desktop, mobile }}>{children}</SyncProgress.Provider>;
+}
+
+function SyncNoteUpdate({ copy, device }: { copy: (typeof demoCopy)[DemoLanguage]; device: "desktop" | "mobile" }) {
+  const count = useContext(SyncProgress)[device];
+  const characters = Array.from(copy.sentence);
+  const typing = count > 0 && count < characters.length;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 pb-6 md:px-8 md:pb-8 lg:px-12 lg:pb-12">
-      <div className="relative w-full overflow-visible bg-background">
-        <NoteGenProductShowcase
-          className="block h-auto w-full object-contain"
-          priority
-        />
-
-        <div className="absolute bottom-[11%] left-[30.6%] top-[53.5%] w-[31.5%] overflow-hidden bg-background pr-[2%]">
-          <h4 className="mb-[2.2%] text-[clamp(6px,0.9vw,13px)] font-semibold">{copy.section}</h4>
-          <p className="min-h-[1.5em] text-[clamp(5px,0.72vw,10px)] leading-relaxed text-muted-foreground">
-            {desktopText}
-            {desktopCount > 0 && desktopCount < sentenceLength ? <RemoteCursor label={copy.remoteDevice} /> : null}
-          </p>
-          <div className="mt-[6%] flex flex-col gap-[3%] text-[clamp(4px,0.57vw,8px)] leading-relaxed text-muted-foreground">
-            {copy.mobileSchedule.map(([time, item, description]) => (
-              <div key={time}>
-                <p className="font-semibold text-foreground"><span>{time}</span>　{item}</p>
-                <p className="mt-[1.5%]">{description}</p>
-              </div>
-            ))}
-          </div>
-          <h4 className="mt-[5%] border-t pt-[3%] text-[clamp(5px,0.72vw,10px)] font-semibold">{copy.mobileNextDay}</h4>
-        </div>
-
-        <div className="absolute bottom-[9.7%] left-[77.2%] top-[35.1%] w-[19.7%] overflow-hidden bg-background px-[1.5%] py-[2.4%]">
-          <div className="flex h-full flex-col">
-            <h3 className="text-[clamp(7px,1.05vw,15px)] font-bold tracking-tight">{copy.mobileTitle}</h3>
-            <p className="mt-[6%] text-[clamp(5px,0.65vw,9px)] leading-relaxed text-muted-foreground">{copy.mobileIntro}</p>
-            <h4 className="mt-[8%] text-[clamp(5px,0.72vw,10px)] font-semibold">{copy.mobileOverview}</h4>
-            <ul className="mt-[3%] flex list-disc flex-col gap-1 pl-[7%] text-[clamp(5px,0.6vw,8px)] leading-relaxed text-muted-foreground">
-              {copy.mobilePoints.map((point) => <li key={point}>{point}</li>)}
-            </ul>
-            <h4 className="mt-[10%] text-[clamp(5px,0.72vw,10px)] font-semibold">{copy.mobileSection}</h4>
-            <p className="mt-[4%] min-h-[3em] text-[clamp(5px,0.65vw,9px)] leading-relaxed text-muted-foreground">
-              {mobileText}
-              {mobileCount > 0 && mobileCount < sentenceLength ? <LocalCaret /> : null}
-            </p>
-            <h4 className="mt-[8%] text-[clamp(5px,0.72vw,10px)] font-semibold">{copy.mobileDay}</h4>
-            <div className="mt-[3%] flex flex-col gap-1.5 text-[clamp(4px,0.55vw,8px)] leading-relaxed text-muted-foreground">
-              {copy.mobileSchedule.map(([time, item]) => (
-                <p key={time}><span className="font-semibold text-foreground">{time}</span>　{item}</p>
-              ))}
-            </div>
-            <h4 className="mt-[8%] border-t pt-[5%] text-[clamp(5px,0.72vw,10px)] font-semibold">{copy.mobileNextDay}</h4>
-          </div>
-        </div>
-      </div>
+    <div className="mt-4 text-sm leading-6">
+      <h2 className="font-semibold">{copy.section}</h2>
+      <p className="mt-1 grid text-muted-foreground">
+        <span aria-hidden="true" className="invisible col-start-1 row-start-1">{copy.sentence}</span>
+        <span className="col-start-1 row-start-1">
+          {characters.slice(0, count).join("")}
+          {typing && (device === "desktop" ? <RemoteCursor /> : <LocalCaret />)}
+        </span>
+      </p>
     </div>
   );
 }
 
-function RemoteCursor({ label }: { label: string }) {
-  const color = "#2563eb";
-
+function RemoteCursor() {
   return (
-    <span
-      className="relative inline-block h-[1.25em] w-0 -ml-px border-l-2 align-text-bottom opacity-50 transition-opacity duration-150 hover:opacity-100"
-      style={{ borderColor: color }}
-      aria-label={`${label} cursor`}
-    >
-      <span
-        className="absolute bottom-[calc(100%+2px)] left-[-2px] max-w-32 overflow-hidden whitespace-nowrap rounded-[4px_4px_4px_0] px-[5px] py-px text-[clamp(5px,0.6vw,9px)] font-semibold leading-tight text-white"
-        style={{ backgroundColor: color }}
-      >
-        {label}
+    <span aria-hidden="true" className="relative inline-block h-[1.25em] w-0 border-l-2 border-blue-600 align-text-bottom">
+      <span className="absolute bottom-full -left-0.5 rounded-[4px_4px_4px_0] bg-blue-600 px-1 text-[9px] font-semibold leading-tight text-white">
+        iPhone
       </span>
     </span>
   );
 }
 
 function LocalCaret() {
-  return (
-    <span
-      aria-hidden="true"
-      className="ml-px inline-block h-[1.15em] w-px animate-pulse bg-foreground align-text-bottom"
-    />
-  );
+  return <span aria-hidden="true" className="ml-px inline-block h-[1.15em] w-px animate-pulse bg-foreground align-text-bottom" />;
 }

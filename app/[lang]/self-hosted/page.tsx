@@ -1,177 +1,128 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import {
+  ArrowRightIcon,
   ArrowUpRightIcon,
-  BoxIcon,
-  CheckCircle2Icon,
-  CircleAlertIcon,
-  CircleMinusIcon,
-  CircleXIcon,
-  Code2Icon,
-  ContainerIcon,
-  DatabaseIcon,
-  GithubIcon,
+  CloudIcon,
+  FilesIcon,
+  LayersIcon,
   ServerIcon,
+  UsersIcon,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+
+import { MarkdownSyncDemo } from '@/components/self-hosted/markdown-sync-demo';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardAction,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { getPageAlternates, normalizeLang, siteConfig } from '@/lib/seo';
 import { isSelfHostedEnabled } from '@/lib/self-hosted';
-import { cn } from '@/lib/utils';
-import { notFound } from 'next/navigation';
-import { MarkdownSyncDemo } from '@/components/self-hosted/markdown-sync-demo';
 
 const repositoryUrl = 'https://github.com/codexu/note-gen-server';
-const issueUrl = `${repositoryUrl}/issues`;
+const officialSyncUrl = 'https://sync.notegen.top/';
+const textLink = 'inline-flex w-fit items-center gap-1.5 text-sm font-medium underline underline-offset-4';
 
 const content = {
   cn: {
-    meta: {
-      title: 'NoteGen 自托管同步服务',
-      description: '了解 NoteGen Server 的实时同步、团队协作、数据控制与自托管能力，并前往完整部署文档。',
+    title: 'NoteGen 同步与自托管',
+    description: '在桌面和手机之间同步 Markdown、附件和选中的个人数据。使用 NoteGen 运营的官方测试服务，或在自己的服务器上部署同一套开源服务。',
+    optionsLabel: '同步方式',
+    official: {
+      title: '官方同步（测试版）',
+      description: '在网页上登录并管理账号和设备。在 NoteGen 客户端选择官方同步，确认工作区和个人数据范围后即可开始同步。',
+      action: '打开官方同步（测试版）',
+      guide: '官方同步配置指南',
     },
-    badge: '实验性自托管',
-    title: '把 NoteGen 同步服务运行在自己的服务器上',
-    description:
-      '自托管服务提供账号、设备关联、实时同步、团队协作和账号管理能力，数据库与附件由你掌控。准备好后，可以按照部署文档运行自己的实例。',
-    notice: {
-      title: '当前处于实验阶段',
-      description:
-        '部署方式、配置和数据库结构仍可能变化。请保留本地 Markdown 和独立备份，并在开放测试前完成隔离恢复。当前安全修复尚未发布为镜像。',
-    },
-    comparison: {
-      title: '与其他同步方案相比',
-      description:
-        'NoteGen Server 不只是同步 Markdown 文件，还提供面向 NoteGen 的实时同步与团队协作能力。以下比较以 NoteGen 内置体验为准，不包含额外第三方工具。',
-      headers: ['能力', 'NoteGen Server', 'OneDrive / iCloud', 'Git', 'S3 / WebDAV'],
-      status: { yes: '支持', partial: '部分支持', no: '不支持' },
-      rows: [
-        ['实时同步团队协作', 'yes', 'no', 'no', 'no'],
-        ['多设备同步', 'yes', 'yes', 'partial', 'yes'],
-        ['历史版本', 'yes', 'partial', 'yes', 'partial'],
-        ['完全自托管', 'yes', 'no', 'yes', 'yes'],
-        ['高级端到端加密', 'yes', 'no', 'no', 'no'],
-      ],
-    },
-    deploy: {
-      title: '准备部署自己的实例？',
-      description:
-        '当前修复先使用 Docker Compose 从源码构建。完整指南包含安装凭据、HTTPS、客户端连接、容量预算、升级和离线备份恢复；正式镜像发布后可固定版本部署。',
+    selfHosted: {
+      title: '自建服务器',
+      description: '在自己的服务器上运行 NoteGen Server，由你管理注册、存储和备份。连接时使用该实例的账号。',
       action: '阅读自托管部署文档',
-      source: '查看服务端源码',
+      guide: '自建服务器连接指南',
     },
-    architecture: {
-      title: '默认部署包含什么',
-      description: '单机 Compose 保持拓扑简单，适合个人实例和实验环境。',
+    demo: {
+      title: '跨设备同步演示',
+      description: '手机更新笔记里的晚餐安排后，桌面端会收到同一段文字。',
+    },
+    capabilities: {
+      title: '可以同步哪些内容？',
       items: [
-        ['NoteGen Server', '同步 API、WebSocket、认证和账号管理 Web 同源运行。'],
-        ['PostgreSQL 17', '保存账号、设备、同步游标、对象版本和实例配置。'],
-        ['持久化数据卷', 'PostgreSQL 与附件数据独立于容器生命周期保存。'],
-        ['部署版本', '当前从源码构建；镜像发布后选择实际存在的完整标签或 digest。'],
+        ['工作区文件', '同步 Markdown 笔记和工作区内的附件。离线时先在本机保存，重新联网后继续同步。'],
+        ['个人数据', '按需选择记录、标签、画布、会话、消息和记忆等数据。各设备可分别选择同步范围。'],
+        ['共享工作区', '邀请成员加入工作区并分配角色。成员可以按权限查看或编辑共享笔记和画布。'],
       ],
     },
-    feedback: {
-      title: '一起完善自托管体验',
-      description: '如果你遇到部署问题，欢迎附上系统架构、容器日志和复现步骤；也欢迎直接改进 Docker、文档或服务端代码。',
-      repo: '查看源码',
-      issue: '提交 Issue',
+    deployment: {
+      title: '部署自己的同步服务',
+      steps: [
+        ['运行服务', '在 Linux 服务器安装 Docker Compose，按部署文档启动测试镜像和 PostgreSQL。远程访问使用 HTTPS。'],
+        ['初始化实例', '在浏览器打开实例地址，创建管理员账号并设置注册方式。'],
+        ['连接 NoteGen', '打开「设置 → 同步配置 → NoteGen 同步 → 自建服务器」，填写服务器地址，再核对首次同步的数据。'],
+      ],
+    },
+    data: {
+      title: '密钥与备份',
+      encryption: '同步内容以加密形式保存在所连接的实例。默认密钥由服务端托管，实例可以恢复内容密钥。',
+      backup: '两种服务目前都处于测试阶段。请保留本地 Markdown 和独立备份。自建实例还需同时备份 PostgreSQL 和附件，并验证恢复。',
+      serviceDetails: '官方测试服务说明',
+    },
+    links: {
+      label: '相关链接',
+      source: '服务端源码',
+      issue: '反馈部署问题',
+      providers: '其他同步方式',
     },
   },
   en: {
-    meta: {
-      title: 'NoteGen Self-hosted Sync Server',
-      description: 'Explore NoteGen Server realtime sync, collaboration, data control, and self-hosting, then follow the complete deployment guide.',
+    title: 'NoteGen Sync and Self-Hosting',
+    description: 'Sync Markdown notes, attachments, and selected personal data across desktop and mobile. Use the official beta service run by NoteGen or deploy the same open-source server yourself.',
+    optionsLabel: 'Sync options',
+    official: {
+      title: 'Official Sync (Beta)',
+      description: 'Sign in on the web to manage your account and devices. In the NoteGen app, choose Official Sync, then select a workspace and the personal data to sync.',
+      action: 'Open Official Sync (Beta)',
+      guide: 'Official Sync setup guide',
     },
-    badge: 'Experimental self-hosting',
-    title: 'Run NoteGen sync on your own server',
-    description:
-      'The self-hosted server provides accounts, device pairing, realtime sync, collaboration, and account administration while keeping the database and attachments under your control. Follow the deployment guide when you are ready to run an instance.',
-    notice: {
-      title: 'Experimental today',
-      description:
-        'Deployment, configuration, and database structures may still change. Keep local Markdown and independent backups, and complete an isolated recovery before opening testing. The current security fixes have not been published as an image yet.',
-    },
-    comparison: {
-      title: 'How it compares with other sync options',
-      description:
-        'NoteGen Server goes beyond moving Markdown files by adding realtime sync and collaboration designed for NoteGen. This compares built-in NoteGen experiences without extra third-party tools.',
-      headers: ['Capability', 'NoteGen Server', 'OneDrive / iCloud', 'Git', 'S3 / WebDAV'],
-      status: { yes: 'Supported', partial: 'Partial', no: 'Not supported' },
-      rows: [
-        ['Realtime team collaboration', 'yes', 'no', 'no', 'no'],
-        ['Multi-device sync', 'yes', 'yes', 'partial', 'yes'],
-        ['Version history', 'yes', 'partial', 'yes', 'partial'],
-        ['Fully self-hostable', 'yes', 'no', 'yes', 'yes'],
-        ['Advanced end-to-end encryption', 'yes', 'no', 'no', 'no'],
-      ],
-    },
-    deploy: {
-      title: 'Ready to deploy your own instance?',
-      description:
-        'Build the current fixes from source with Docker Compose. The guide covers installation credentials, HTTPS, clients, storage budgets, upgrades, and offline backup and recovery. Select a pinned image after a release is published.',
+    selfHosted: {
+      title: 'Self-hosted server',
+      description: 'Run NoteGen Server on your own infrastructure and manage registration, storage, and backups. Sign in with an account on that instance.',
       action: 'Read the self-hosting guide',
-      source: 'View server source',
+      guide: 'Connect to a self-hosted server',
     },
-    architecture: {
-      title: 'What the default deployment includes',
-      description: 'The single-server Compose topology stays small for personal instances and experiments.',
+    demo: {
+      title: 'See sync across devices',
+      description: 'In this demo, a dinner reservation typed on the phone appears in the same note on desktop.',
+    },
+    capabilities: {
+      title: 'What can you sync?',
       items: [
-        ['NoteGen Server', 'Sync API, WebSocket, authentication, and the account portal run on one origin.'],
-        ['PostgreSQL 17', 'Stores accounts, devices, sync cursors, object versions, and instance configuration.'],
-        ['Persistent volumes', 'Database and attachment data remain outside the container lifecycle.'],
-        ['Deployment version', 'Build from source for now; select an existing version tag or digest after an image is published.'],
+        ['Workspace files', 'Sync Markdown notes and workspace attachments. Offline changes are saved locally and sync when you reconnect.'],
+        ['Personal data', 'Choose which records, tags, canvases, conversations, messages, and memories to sync. Each device can use its own selection.'],
+        ['Shared workspaces', 'Invite members and assign roles. Members can view or edit shared notes and canvases according to their permissions.'],
       ],
     },
-    feedback: {
-      title: 'Help improve self-hosting',
-      description: 'For deployment issues, include your system architecture, container logs, and reproduction steps. Docker, documentation, and server contributions are welcome.',
-      repo: 'View source',
-      issue: 'Open an issue',
+    deployment: {
+      title: 'Deploy your own sync server',
+      steps: [
+        ['Run the server', 'Install Docker Compose on a Linux server and follow the guide to start the beta image and PostgreSQL. Use HTTPS for remote access.'],
+        ['Initialize the instance', 'Open the instance URL in a browser, create an administrator account, and set its registration policy.'],
+        ['Connect NoteGen', 'Open Settings → Sync → NoteGen Sync → Self-hosted server, enter the server URL, and review what will sync the first time.'],
+      ],
+    },
+    data: {
+      title: 'Keys and backups',
+      encryption: 'The instance you connect to stores encrypted sync content. By default, the server manages the keys and can recover content keys.',
+      backup: 'Both options are currently experimental. Keep local Markdown files and separate backups. If you self-host, back up PostgreSQL and attachments together and verify that they can be restored.',
+      serviceDetails: 'About the official beta service',
+    },
+    links: {
+      label: 'Related links',
+      source: 'Server source code',
+      issue: 'Report a deployment issue',
+      providers: 'Other sync options',
     },
   },
 } as const;
 
-const architectureIcons = [ServerIcon, DatabaseIcon, BoxIcon, ContainerIcon];
-type ComparisonStatus = 'yes' | 'partial' | 'no';
-
-function ComparisonStatusMark({
-  status,
-  labels,
-  showLabel = false,
-}: {
-  status: ComparisonStatus;
-  labels: Record<ComparisonStatus, string>;
-  showLabel?: boolean;
-}) {
-  const Icon = status === 'yes'
-    ? CheckCircle2Icon
-    : status === 'partial'
-      ? CircleMinusIcon
-      : CircleXIcon;
-
-  return (
-    <div
-      className={cn(
-        'flex items-center justify-center gap-1.5',
-        status === 'yes' && 'text-emerald-600 dark:text-emerald-500',
-        status === 'partial' && 'text-muted-foreground',
-        status === 'no' && 'text-destructive',
-      )}
-      title={labels[status]}
-    >
-      <Icon aria-hidden="true" className="size-5" />
-      <span className={cn(!showLabel && 'sr-only')}>{labels[status]}</span>
-    </div>
-  );
-}
+const capabilityIcons = [FilesIcon, LayersIcon, UsersIcon];
 
 export async function generateMetadata({
   params,
@@ -186,12 +137,12 @@ export async function generateMetadata({
   const pathname = '/self-hosted';
 
   return {
-    title: t.meta.title,
-    description: t.meta.description,
+    title: t.title,
+    description: t.description,
     alternates: getPageAlternates(language, pathname),
     openGraph: {
-      title: t.meta.title,
-      description: t.meta.description,
+      title: t.title,
+      description: t.description,
       url: `/${language}${pathname}`,
       siteName: siteConfig.name,
       type: 'website',
@@ -200,8 +151,8 @@ export async function generateMetadata({
     },
     twitter: {
       card: 'summary',
-      title: t.meta.title,
-      description: t.meta.description,
+      title: t.title,
+      description: t.description,
     },
   };
 }
@@ -216,155 +167,79 @@ export default async function SelfHostedPage({
   const { lang } = await params;
   const language = normalizeLang(lang);
   const t = content[language];
+  const docsPath = `/${language}/docs`;
+  const syncOptions = [
+    { ...t.official, icon: CloudIcon, href: `${docsPath}/guides/notegen-sync` },
+    { ...t.selfHosted, icon: ServerIcon, href: `${docsPath}/guides/self-hosted-client` },
+  ];
 
   return (
     <main className="min-h-screen">
-      <section className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-4 py-16 sm:px-6 md:py-24">
-        <div className="flex max-w-4xl flex-col items-start gap-6">
-          <Badge variant="outline">
-            <ServerIcon data-icon="inline-start" />
-            {t.badge}
-          </Badge>
-          <div className="flex flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-4 py-16 sm:px-6 md:gap-20 md:py-24">
+        <div className="flex flex-col gap-8">
+          <header className="flex max-w-4xl flex-col items-start gap-5">
             <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
               {t.title}
             </h1>
             <p className="max-w-3xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
               {t.description}
             </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Button asChild>
-              <Link href={`/${language}/docs/self-hosted`}>
-                {t.deploy.action}
-                <ArrowUpRightIcon data-icon="inline-end" />
-              </Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <a href={repositoryUrl} target="_blank" rel="noreferrer">
-                <GithubIcon data-icon="inline-start" />
-                {t.deploy.source}
-              </a>
-            </Button>
-          </div>
+            <div className="grid w-full gap-3 sm:flex sm:flex-wrap">
+              <Button size="lg" asChild>
+                <a href={officialSyncUrl}>
+                  {t.official.action}
+                  <ArrowUpRightIcon aria-hidden="true" data-icon="inline-end" />
+                </a>
+              </Button>
+              <Button size="lg" asChild>
+                <Link href={`${docsPath}/self-hosted`}>
+                  {t.selfHosted.action}
+                  <ArrowRightIcon aria-hidden="true" data-icon="inline-end" />
+                </Link>
+              </Button>
+            </div>
+          </header>
+
+          <section aria-label={t.optionsLabel} className="grid gap-4 md:grid-cols-2">
+            {syncOptions.map(({ title, description, guide, href, icon: Icon }) => (
+              <Card key={title} className="gap-4 shadow-none">
+                <CardHeader>
+                  <h2 className="flex items-center gap-2 text-base font-semibold">
+                    <Icon aria-hidden="true" className="size-4" />
+                    {title}
+                  </h2>
+                  <CardDescription className="leading-6">{description}</CardDescription>
+                </CardHeader>
+                <CardContent className="mt-auto">
+                  <Link href={href} className={textLink}>
+                    {guide}
+                    <ArrowRightIcon aria-hidden="true" className="size-4" />
+                  </Link>
+                </CardContent>
+              </Card>
+            ))}
+          </section>
         </div>
 
-        <MarkdownSyncDemo lang={language} />
-
-        <Card className="max-w-5xl border-amber-500/40 bg-amber-500/10">
-          <CardHeader>
-            <CardTitle className="text-amber-900 dark:text-amber-200">{t.notice.title}</CardTitle>
-            <CardDescription className="text-amber-950/70 dark:text-amber-100/70">
-              {t.notice.description}
-            </CardDescription>
-            <CardAction>
-              <Badge className="border-amber-500/40 bg-amber-500/15 text-amber-900 hover:bg-amber-500/20 dark:text-amber-200" variant="outline">
-                <CircleAlertIcon data-icon="inline-start" />
-                Preview
-              </Badge>
-            </CardAction>
-          </CardHeader>
-        </Card>
-
-        <section className="flex flex-col gap-6">
+        <section aria-labelledby="sync-demo-title" className="flex flex-col gap-7">
           <div className="flex max-w-3xl flex-col gap-2">
-            <h2 className="text-2xl font-semibold tracking-tight">{t.comparison.title}</h2>
-            <p className="text-sm leading-6 text-muted-foreground">{t.comparison.description}</p>
-            <div className="flex flex-wrap gap-4 pt-1 text-xs">
-              {(['yes', 'partial', 'no'] as const).map((status) => (
-                <ComparisonStatusMark
-                  key={status}
-                  status={status}
-                  labels={t.comparison.status}
-                  showLabel
-                />
-              ))}
-            </div>
+            <h2 id="sync-demo-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.demo.title}</h2>
+            <p className="leading-7 text-muted-foreground">{t.demo.description}</p>
           </div>
-          <div className="overflow-hidden rounded-xl border">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[920px] border-collapse text-left text-sm">
-                <thead className="bg-muted/60">
-                  <tr>
-                    {t.comparison.headers.map((header, index) => (
-                      <th
-                        key={header}
-                        scope="col"
-                        className={cn(
-                          'border-b px-4 py-3 text-center font-medium',
-                          index === 0 && 'text-left',
-                          index === 1 && 'bg-muted',
-                        )}
-                      >
-                        {header}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {t.comparison.rows.map((row) => (
-                    <tr key={row[0]} className="align-top hover:bg-muted/30">
-                      {row.map((cell, index) => (
-                        <td
-                          key={`${row[0]}-${index}`}
-                          className={cn(
-                            'border-b px-4 py-3',
-                            index === 0 && 'font-medium',
-                            index === 1 && 'bg-muted/30',
-                          )}
-                        >
-                          {index === 0
-                            ? cell
-                            : <ComparisonStatusMark
-                                status={cell as ComparisonStatus}
-                                labels={t.comparison.status}
-                              />}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <MarkdownSyncDemo lang={language} />
         </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t.deploy.title}</CardTitle>
-            <CardDescription>{t.deploy.description}</CardDescription>
-          </CardHeader>
-          <CardFooter className="flex flex-wrap gap-3">
-            <Button asChild>
-              <Link href={`/${language}/docs/self-hosted`}>
-                {t.deploy.action}
-                <ArrowUpRightIcon data-icon="inline-end" />
-              </Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <a href={repositoryUrl} target="_blank" rel="noreferrer">
-                <GithubIcon data-icon="inline-start" />
-                {t.deploy.source}
-              </a>
-            </Button>
-          </CardFooter>
-        </Card>
-
-        <section className="flex flex-col gap-6">
-          <div className="flex max-w-3xl flex-col gap-2">
-            <h2 className="text-2xl font-semibold tracking-tight">{t.architecture.title}</h2>
-            <p className="text-sm leading-6 text-muted-foreground">{t.architecture.description}</p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {t.architecture.items.map(([title, description], index) => {
-              const Icon = architectureIcons[index];
-
+        <section aria-labelledby="sync-capabilities-title" className="flex flex-col gap-6">
+          <h2 id="sync-capabilities-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.capabilities.title}</h2>
+          <div className="grid gap-4 md:grid-cols-3">
+            {t.capabilities.items.map(([title, description], index) => {
+              const Icon = capabilityIcons[index];
               return (
-                <Card key={title} className="h-full">
-                  <CardHeader>
-                    <Icon aria-hidden="true" />
-                    <CardTitle>{title}</CardTitle>
-                    <CardDescription>{description}</CardDescription>
+                <Card key={title} className="shadow-none">
+                  <CardHeader className="gap-3">
+                    <Icon aria-hidden="true" className="size-5" />
+                    <h3 className="font-semibold">{title}</h3>
+                    <CardDescription className="leading-6">{description}</CardDescription>
                   </CardHeader>
                 </Card>
               );
@@ -372,33 +247,42 @@ export default async function SelfHostedPage({
           </div>
         </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t.feedback.title}</CardTitle>
-            <CardDescription>{t.feedback.description}</CardDescription>
-          </CardHeader>
-          <CardFooter className="flex flex-wrap gap-3">
-            <Button asChild>
-              <a href={repositoryUrl} target="_blank" rel="noreferrer">
-                <Code2Icon data-icon="inline-start" />
-                {t.feedback.repo}
-              </a>
-            </Button>
-            <Button variant="outline" asChild>
-              <a href={issueUrl} target="_blank" rel="noreferrer">
-                <GithubIcon data-icon="inline-start" />
-                {t.feedback.issue}
-              </a>
-            </Button>
-            <Button variant="ghost" asChild>
-              <Link href={`/${language}/docs/self-hosted`}>
-                {t.deploy.action}
-                <ArrowUpRightIcon data-icon="inline-end" />
-              </Link>
-            </Button>
-          </CardFooter>
-        </Card>
-      </section>
+        <section aria-labelledby="sync-deployment-title" className="grid items-start gap-8 border-t pt-10 md:grid-cols-[1.15fr_1fr] md:gap-12">
+          <div className="flex flex-col gap-5">
+            <h2 id="sync-deployment-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.deployment.title}</h2>
+            <ol className="list-decimal space-y-4 pl-5 marker:font-semibold">
+              {t.deployment.steps.map(([title, description]) => (
+                <li key={title} className="pl-1">
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="text-sm leading-6 text-muted-foreground">{description}</p>
+                </li>
+              ))}
+            </ol>
+            <Link href={`${docsPath}/self-hosted`} className={textLink}>
+              {t.selfHosted.action}
+              <ArrowRightIcon aria-hidden="true" className="size-4" />
+            </Link>
+          </div>
+
+          <aside aria-labelledby="sync-data-title" className="rounded-xl border bg-muted/35 p-6">
+            <h2 id="sync-data-title" className="text-lg font-semibold">{t.data.title}</h2>
+            <div className="mt-3 flex flex-col gap-3 text-sm leading-6 text-muted-foreground">
+              <p>{t.data.encryption}</p>
+              <p>{t.data.backup}</p>
+            </div>
+            <a href={`${officialSyncUrl}service/`} className={`${textLink} mt-4`}>
+              {t.data.serviceDetails}
+              <ArrowUpRightIcon aria-hidden="true" className="size-4" />
+            </a>
+          </aside>
+        </section>
+
+        <nav aria-label={t.links.label} className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t pt-6">
+          <a href={repositoryUrl} className={textLink}>{t.links.source}</a>
+          <a href={`${repositoryUrl}/issues`} className={textLink}>{t.links.issue}</a>
+          <Link href={`${docsPath}/settings/sync`} className={textLink}>{t.links.providers}</Link>
+        </nav>
+      </div>
     </main>
   );
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react"
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import {
   ArrowUpIcon,
   BoldIcon,
@@ -140,22 +140,7 @@ export function NoteGenDemo({ lang }: { lang: DemoLang }) {
   return (
     <DemoLanguageContext.Provider value={lang}>
       <div className="flex flex-col">
-        <section
-          aria-label={lang === "en" ? "NoteGen desktop and mobile preview" : "NoteGen 桌面端与移动端预览"}
-          className="relative mx-auto w-full"
-        >
-          <div className="hidden w-full pb-[3.5%] md:block">
-            <div className="w-[96%]">
-              <MacBookFrame>
-                <NoteGenDesktopReplica lang={lang} />
-              </MacBookFrame>
-            </div>
-          </div>
-
-          <div className="relative mx-auto w-full max-w-[360px] px-2 md:absolute md:bottom-0 md:right-0 md:mx-0 md:w-[23%] md:min-w-[170px] md:max-w-[360px] md:px-0">
-            <MobileReplica />
-          </div>
-        </section>
+        <NoteGenDeviceShowcase lang={lang} />
 
         <div id="workflow" className="mt-20 scroll-mt-14 pb-20 lg:pb-28">
           <section className="mx-auto w-full max-w-5xl pb-12 pt-20 lg:pb-16 lg:pt-28">
@@ -180,6 +165,41 @@ export function NoteGenDemo({ lang }: { lang: DemoLang }) {
           </section>
         </div>
       </div>
+    </DemoLanguageContext.Provider>
+  )
+}
+
+export function NoteGenDeviceShowcase({
+  lang,
+  writingUpdate,
+}: {
+  lang: DemoLang
+  writingUpdate?: { desktop: ReactNode; mobile: ReactNode }
+}) {
+  return (
+    <DemoLanguageContext.Provider value={lang}>
+      <section
+        aria-label={lang === "en" ? "NoteGen desktop and mobile preview" : "NoteGen 桌面端与移动端预览"}
+        className="relative mx-auto w-full"
+      >
+        <div className={cn("w-full pb-[3.5%]", writingUpdate ? "max-md:pb-12" : "hidden md:block")}>
+          <div className="w-[96%]">
+            <MacBookFrame>
+              <NoteGenDesktopReplica
+                lang={lang}
+                initialWorkspace={writingUpdate ? "writing" : undefined}
+                autoCycle={!writingUpdate}
+                writingUpdate={writingUpdate?.desktop}
+                statusBarProps={writingUpdate ? { syncState: "ready" } : undefined}
+              />
+            </MacBookFrame>
+          </div>
+        </div>
+
+        <div className="relative mx-auto w-full max-w-[360px] px-2 md:absolute md:bottom-0 md:right-0 md:mx-0 md:w-[23%] md:min-w-[170px] md:max-w-[360px] md:px-0">
+          <MobileReplica writingUpdate={writingUpdate?.mobile} />
+        </div>
+      </section>
     </DemoLanguageContext.Provider>
   )
 }
@@ -769,9 +789,9 @@ function CanvasScene() {
   )
 }
 
-function MobileReplica() {
+function MobileReplica({ writingUpdate }: { writingUpdate?: ReactNode }) {
   const { lang, text } = useDemoLanguage()
-  const [page, setPage] = useState<"chat" | "writing" | "record" | "canvas">("chat")
+  const [page, setPage] = useState<"chat" | "writing" | "record" | "canvas">(writingUpdate !== undefined ? "writing" : "chat")
   const [quickOpen, setQuickOpen] = useState(false)
   const dockItems = useMemo<NoteGenDockItem[]>(() => [
     { id: "chat", icon: MessageSquareIcon, label: text("对话", "Chat") },
@@ -813,7 +833,7 @@ function MobileReplica() {
             </div>
             <div className="h-[calc(100%-36px)]">
               {page === "chat" && <MobileChatPage onComplete={() => setPage("writing")} />}
-              {page === "writing" && <MobileWritingPage />}
+              {page === "writing" && <MobileWritingPage writingUpdate={writingUpdate} />}
               {page === "record" && <MobileRecordPage />}
               {page === "canvas" && <MobileCanvasPage />}
             </div>
@@ -1260,14 +1280,16 @@ function MobileChatPage({ onComplete }: { onComplete: () => void }) {
   )
 }
 
-function MobileWritingPage() {
+function MobileWritingPage({ writingUpdate }: { writingUpdate?: ReactNode }) {
   const { lang, text } = useDemoLanguage()
   const [isEditing, setIsEditing] = useState(false)
   const [writingElapsed, setWritingElapsed] = useState(0)
   const writingScrollRef = useRef<HTMLElement>(null)
-  const writingStreamComplete = writingElapsed >= 5800
+  const hasWritingUpdate = writingUpdate !== undefined
+  const writingStreamComplete = hasWritingUpdate || writingElapsed >= 5800
 
   useEffect(() => {
+    if (hasWritingUpdate) return
     const startedAt = performance.now()
     const timer = window.setInterval(() => {
       const nextElapsed = Math.min(5800, performance.now() - startedAt)
@@ -1278,7 +1300,7 @@ function MobileWritingPage() {
     }, 32)
 
     return () => window.clearInterval(timer)
-  }, [])
+  }, [hasWritingUpdate])
 
   useEffect(() => {
     if (writingStreamComplete) return
@@ -1317,10 +1339,11 @@ function MobileWritingPage() {
         onFocus={() => setIsEditing(true)}
       >
         {writingStreamComplete && lang === "en" ? (
-          <MobileWritingEnglishDocument />
+          <MobileWritingEnglishDocument writingUpdate={writingUpdate} />
         ) : writingStreamComplete ? (
           <>
         <h1 className="text-2xl font-semibold tracking-tight">周末杭州行程</h1>
+        {writingUpdate}
         <p className="mt-4 text-muted-foreground">
           两天以 <strong className="font-semibold text-foreground">西湖、象山和城西</strong>
           为主，减少跨区往返，把时间留给散步、吃饭和临时停留。完整地址都放在
@@ -1463,10 +1486,11 @@ function WritingCursor({ active }: { active: boolean }) {
   ) : null
 }
 
-function MobileWritingEnglishDocument() {
+function MobileWritingEnglishDocument({ writingUpdate }: { writingUpdate?: ReactNode }) {
   return (
     <>
       <h1 className="text-2xl font-semibold tracking-tight">Weekend in Paris</h1>
+      {writingUpdate}
       <p className="mt-4 text-muted-foreground">
         Focus the two days on <strong className="font-semibold text-foreground">the Seine, Le Marais, and Montmartre</strong>,
         leaving more time for walks, meals, and spontaneous stops. Full addresses are saved in the{" "}

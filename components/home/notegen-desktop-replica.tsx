@@ -211,6 +211,7 @@ export function NoteGenDesktopReplica({
   statusBarProps,
   chatExample,
   editorExample,
+  writingUpdate,
   contextUsage,
   maximized = false,
   version,
@@ -242,6 +243,7 @@ export function NoteGenDesktopReplica({
   statusBarProps?: Omit<NoteGenMainStatusBarProps, "lang" | "workspace">
   chatExample?: NoteGenChatExample
   editorExample?: { tabs?: NoteGenEditorTabsProps; content: ReactNode }
+  writingUpdate?: ReactNode
   contextUsage?: Omit<NoteGenContextUsageProps, "lang">
 }) {
   const [workspace, setWorkspace] = useState<Workspace>(initialWorkspace)
@@ -348,7 +350,7 @@ export function NoteGenDesktopReplica({
             <>
               {editorExample ? <section className="flex h-full min-h-0 min-w-0 flex-col bg-background"><NoteGenEditorTabs lang={lang} {...editorExample.tabs} /><div className="min-h-0 flex-1 overflow-hidden">{editorExample.content}</div></section> : <>
               {workspace === "records" ? <RecordDetailReplica lang={lang} simplified={simplified} /> : null}
-              {workspace === "writing" && (lang === "en" ? <MemoizedEnglishEditor simplified={simplified} {...outlineProps} /> : <MemoizedEditor simplified={simplified} {...outlineProps} />)}
+              {workspace === "writing" && (lang === "en" ? <MemoizedEnglishEditor simplified={simplified} writingUpdate={writingUpdate} {...outlineProps} /> : <MemoizedEditor simplified={simplified} writingUpdate={writingUpdate} {...outlineProps} />)}
               {workspace === "canvas" ? <CanvasEditorReplica lang={lang} simplified={simplified} /> : null}
               </>}
             </>
@@ -807,11 +809,12 @@ function WritingLayout({ lang, simplified, preferences = defaultNoteGenOutlinePr
   </section>
 }
 
-function EnglishEditor({ simplified = false, ...outline }: WritingLayoutProps) {
+function EnglishEditor({ simplified = false, writingUpdate, ...outline }: WritingLayoutProps & { writingUpdate?: ReactNode }) {
   return (
     <WritingLayout lang="en" simplified={simplified} {...outline}>
         <div className="mx-auto max-w-[590px] px-[8%] py-[7%]">
           <h1 data-note-heading="0" className="text-[clamp(20px,2.1vw,30px)] font-bold tracking-tight">Weekend in Paris</h1>
+          {writingUpdate}
           <p className="mt-4 leading-6 text-muted-foreground">
             Focus the two days on <strong className="font-semibold text-foreground">the Seine, Le Marais, and Montmartre</strong>,
             leaving more time for walks, meals, and spontaneous stops.
@@ -876,13 +879,14 @@ function EnglishEditor({ simplified = false, ...outline }: WritingLayoutProps) {
   )
 }
 
-function Editor({ simplified = false, ...outline }: WritingLayoutProps) {
+function Editor({ simplified = false, writingUpdate, ...outline }: WritingLayoutProps & { writingUpdate?: ReactNode }) {
   return (
     <WritingLayout lang="cn" simplified={simplified} {...outline}>
         <div className="mx-auto max-w-[590px] px-[8%] py-[7%]">
           <h1 data-note-heading="0" className="text-[clamp(20px,2.1vw,30px)] font-bold tracking-tight">
             周末杭州行程
           </h1>
+          {writingUpdate}
           <p className="mt-4 leading-6 text-muted-foreground">
             两天以 <strong className="font-semibold text-foreground">西湖、象山和城西</strong>
             为主，减少跨区往返，把时间留给散步、吃饭和临时停留。完整地址都放在
