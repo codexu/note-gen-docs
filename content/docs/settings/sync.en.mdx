@@ -1,12 +1,12 @@
 ---
 title: Sync
-description: Sync through Git, S3, WebDAV, cloud folders, or an experimental self-hosted NoteGen service.
+description: Sync through NoteGen Official Sync, a self-hosted server, Git, S3, WebDAV, or a cloud folder.
 icon: RefreshCw
 ---
 
-NoteGen supports GitHub, Gitee, GitLab, Gitea, S3, WebDAV, OneDrive, iCloud Drive, and experimental NoteGen self-hosting. The selected provider becomes the primary sync method.
+Choose your primary sync provider in **Settings → Sync**. Providers include NoteGen Sync, GitHub, Gitee, GitLab, Gitea, S3, WebDAV, and cloud folders. Availability depends on the client version and device.
 
-<NoteGenDocPreview kind="settings" section="sync" lang="en" label="Sync settings" />
+<NoteGenDocPreview kind="settings" section="sync" lang="en" label="GitHub sync settings example" />
 
 ## What is synced
 
@@ -15,9 +15,16 @@ NoteGen supports GitHub, Gitee, GitLab, Gitea, S3, WebDAV, OneDrive, iCloud Driv
 | Markdown and assets | File-level upload, pull, delete, and delayed auto-sync after editing |
 | Records, tags, chats, canvases, and settings | Manual or automatic structured-data upload/download with cross-device conflict detection |
 
-Device-specific values such as workspace paths and UI scale are excluded. Exclude Sensitive Settings also removes tokens, passwords, image-host settings, MCP settings, and other private values.
+The sync scope depends on the provider. Where available, **Do not sync sensitive settings** excludes tokens, passwords, image hosting, MCP, and other private settings. In NoteGen Official Sync, choose the sync scope under **Personal data**. Its **Preferences** option covers a limited set of editor, outline, record display, and canvas preferences.
 
 ## Provider setup
+
+### NoteGen Sync
+
+In versions with **NoteGen Sync**, choose the experimental **Official Sync (Beta)** or **Self-hosted server**. Sign in with an account and review the local folder, destination cloud workspace, and personal data options before enabling sync.
+
+- **Official Sync (Beta)** uses the service operated by NoteGen. Depending on what each side already contains, first sync prompts you to confirm an upload, download, merge, or two-way sync. See [Use NoteGen Official Sync](/en/docs/guides/notegen-sync).
+- **Self-hosted server** requires an administrator to deploy the server and provide its address. The client lets you manage workspaces, members, and personal data sync options. See [Self-hosting](/en/docs/self-hosted) and [Connect to a self-hosted NoteGen service](/en/docs/guides/self-hosted-client).
 
 ### GitHub / Gitee / GitLab / Gitea
 
@@ -48,39 +55,22 @@ On desktop, choose a local sync folder managed by OneDrive, iCloud Drive, or ano
 
 iCloud Drive requires an Apple Account with iCloud Drive enabled. NoteGen never receives the Apple Account password and does not relay iCloud files through NoteGen servers.
 
-### NoteGen self-hosting (experimental)
-
-After enabling Developer Mode, select the self-hosted provider, enter the deployed server URL, sign in or register, and associate the local workspace with a remote library. See [Self-hosting](/en/docs/self-hosted) for server deployment.
-
-Self-hosted mode manages libraries, members, and devices and can separately control workspace files and personal-data synchronization. Before connecting, verify that:
-
-- the URL uses trusted HTTPS;
-- the recovery key is stored offline;
-- the local workspace matches the intended remote library;
-- the first transfer direction is clear and a local ZIP is available.
-
-Self-hosted sync remains experimental. Pin versions and back up the database, object storage, and local workspace before client or server upgrades.
-
-See [Connect to a self-hosted NoteGen service](/en/docs/guides/self-hosted-client) for sign-in, libraries, member permissions, and conflicts.
-
 ## Multiple workspaces and repository mapping
 
 Git providers can map different local workspaces to separate repositories. After switching workspaces, verify the active mapping so two directories are not pushed into the same remote path. If system Git is unavailable, credentials expire, or the worktree is unhealthy, stop automatic sync and inspect diagnostics first.
 
 ## Note auto-sync
 
-Disable it or choose a delay from 2 seconds to 2 minutes after editing stops. NoteGen can also pull when a file opens or when switching files. Auto-pull can overwrite the local version, so enable it only after validating your workflow.
+On providers with a delay option, disable automatic sync or choose a delay from 2 seconds to 2 minutes after editing stops. Use **Auto pull when opening or switching files** to download a newer remote version automatically. NoteGen Sync handles changes automatically when connected after you confirm initial setup.
 
 ## Records and settings auto-sync
 
-Changes enter an ordered upload queue. The first time it is enabled, choose Upload Local, Pull Remote, or Later. A new device normally pulls remote data; back up a device with unsynced local data before choosing.
+On providers with **App data sync**, use **Auto sync records**, **Auto sync settings**, and **Auto sync conversations** to choose what to sync. Before switching to Git, S3, or WebDAV, check which app data categories are enabled. The switch preview includes those categories.
 
 ## Resolve conflicts
 
-- **Merge both sides** keeps new items from both sides, prefers the newer version of the same record, and merges settings under the current privacy rules.
-- **Pull remote over local** discards unsynced local changes.
-- **Upload local over remote** may discard changes from other devices.
+When switching to Git, S3, or WebDAV, the difference preview offers **Merge**, **Keep local**, or **Use remote**. If you choose Merge, follow the prompts to resolve conflicts in the selected categories. The other two options replace data on one side within the selected scope. Back up first and check the proposed changes before confirming.
 
-Export a local ZIP from the title-bar sync menu before a high-risk overwrite.
+For the Official Sync review and recovery flow, see [Use NoteGen Official Sync](/en/docs/guides/notegen-sync).
 
 <NoteGenDocPreview kind="sync-conflict" lang="en" label="Sync conflict status" />

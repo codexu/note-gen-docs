@@ -1,40 +1,38 @@
 ---
 title: Knowledge base
-description: Build vector indexes for workspace Markdown and retrieve relevant excerpts in conversations.
+description: Configure LLM Wiki, RAG semantic search, and the material that conversations can reference.
 icon: Database
 ---
 
-<NoteGenDocPreview kind="settings" section="rag" lang="en" label="Knowledge Base settings" />
+If **Settings → Knowledge base** shows **LLM Wiki** and **RAG semantic search**, you can configure each feature and set the source preferences they share.
 
-The knowledge base uses RAG: split Markdown into chunks, create vectors with an embedding model, retrieve similar chunks for a query, optionally rerank them, and add them to Chat or Agent context.
+## LLM Wiki
 
-## Models
+**LLM Wiki** uses a chat model to turn selected material into Markdown source summaries and topic notes. Choose material in a folder's details or a source menu, then start organizing. **Wiki advanced settings and tasks** lets you choose the model and output language, check usage, and review tasks. See [Organize material with LLM Wiki](/en/docs/guides/llm-wiki).
 
-- **Embedding (required):** add an `embedding` model under [Model Configuration](/en/docs/settings/model-config) and select it here.
-- **Rerank (optional):** use a `rerank` model to improve candidate ordering.
+## RAG semantic search
 
-Online providers receive text being indexed or candidates being reranked. After changing the embedding model, clear and rebuild vectors.
+Enable **RAG semantic search** to build vector indexes of original material. Knowledge search combines vector search, BM25 keyword ranking, and fuzzy matching. A reranker can refine the order of results.
 
-## Build the index
+- The **embedding model** generates vectors. Add an `embedding` model under Model Services, then select it on the RAG card. See [Model Configuration](/en/docs/settings/model-config).
+- The **reranker** is optional. Choose a `rerank` model under **RAG advanced settings, retrieval tests, and maintenance**.
 
-- Calculate vectors manually from file or folder menus.
-- With automatic calculation enabled, saving Markdown updates its index.
-- Exclude a file or disable automatic calculation for it.
-- Folder statistics show index coverage. The Skills directory is not indexed as ordinary content.
+Online embedding providers receive text to index, and online rerankers receive search candidates. After changing the embedding model, click **Rebuild** under **Index status**.
 
-## Parameters
+### Parameters
 
 | Parameter | Range | Effect |
 | --- | --- | --- |
-| Chunk size | 100–5000 | Larger chunks contain more context but cost more and may reduce precision |
-| Overlap | 0–500 | Preserves boundaries but repeats more content |
-| Result count | 1–10 | More results add context and possible noise |
-| Similarity threshold | 0–1 | Higher is stricter and may return nothing |
+| Chunk size | 100–5000 characters | Larger chunks retain more context |
+| Chunk overlap | 0–500 characters, with a cap based on chunk size | Preserves context between adjacent chunks |
+| Result count | 1–10 | Controls how many results are returned |
+| Similarity threshold | 0–1 | Filters low-similarity vector results |
+| Rerank relevance threshold | 0–1 | Filters low-scoring results when a reranker is available |
 
-Use defaults when unsure. Rebuild affected vectors after changing chunk parameters.
+Rebuild the index after changing chunk settings. Use **Retrieval test** to inspect excerpts, matching methods, and result order. **Clear retrieval indexes** removes local vector and BM25 indexes while keeping Markdown files and local fuzzy search available.
 
-## Use in Chat or Agent
+## Material and chat
 
-Enable Knowledge Base in the conversation toolbar. Source details help verify matched files and excerpts. If nothing is retrieved, confirm indexing, use query terms related to the notes, lower the threshold, or increase result count.
+Turn on **Allow AI to reference other notes** to let conversations retrieve relevant material as needed. Under **Retrieval strategy and exclusions**, you can adjust Agent's retrieval strategy and set source types and exclusions for both Wiki and RAG. Enter paths relative to the knowledge base root, such as `drafts/`.
 
-Clear Knowledge Base removes local vectors only; it does not delete Markdown files.
+For setup and verification steps, see [Build and use a knowledge base](/en/docs/guides/knowledge-base).

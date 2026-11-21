@@ -4,26 +4,23 @@ description: Sign in from the client, bind libraries, invite members, and resolv
 icon: Server
 ---
 
-This page covers NoteGen client operations. An administrator must first complete [Self-hosting](/en/docs/self-hosted) and verify HTTPS, readiness, database backup, and object-storage backup. Self-hosted sync is currently experimental.
-
-<NoteGenDocPreview kind="settings" section="sync" lang="en" label="Sync settings with the self-hosted provider" />
+This page covers connecting to a server run by you or your administrator. The administrator must first complete [Self-hosting](/en/docs/self-hosted) and verify HTTPS, readiness, database backup, and object-storage backup. Self-hosted sync is currently experimental. To connect to the beta service run by NoteGen, see [Use NoteGen Official Sync](/en/docs/guides/notegen-sync).
 
 ## Prepare
 
-1. Export a local ZIP and back up the Markdown workspace on the existing device.
+1. Back up existing data outside the workspace. On desktop, create a snapshot under **Settings → Backup & Restore** and save a separate copy of the workspace.
 2. Ask the administrator for the server URL, account method, and compatible client version.
-3. Enable Developer Mode so self-hosting appears under Sync.
-4. Do not let another sync engine write to the workspace that will be bound.
+3. Pause other sync tools that write to the workspace you plan to link.
 
 ## Sign in
 
-Open Settings → Sync → NoteGen Self-hosted, accept the experimental warning, and enter the server URL. Prefer browser authorization. When allowed by the instance, login, password, and optional TOTP are also available.
+Open **Settings → Sync → NoteGen Sync → Self-hosted server**, accept the experimental warning, enter the server URL, and click **Check server**. If the instance supports browser authorization, choose **Sign in with browser**. You can also sign in with your username and password. Enter the verification code if your account uses two-step verification.
 
 NoteGen does not silently downgrade an HTTPS address to HTTP. An HTTP URL shows an insecure warning and should only be used for controlled local testing, never over the public internet.
 
 ## Bind a library
 
-After connection, NoteGen prepares a default library for the current workspace. You can also:
+After signing in, open **Finish sync setup**, verify the local folder, and choose the **Cloud workspace for first sync** to link. Review the differences before confirming. Once sync is enabled, you can also perform the following actions under **Workspace sync**.
 
 - create a library with its own local directory;
 - switch the current workspace to an existing library;
@@ -42,7 +39,7 @@ Grant the minimum access required. Removing a member does not erase copies that 
 
 Workspace files and personal data such as records, tags, chats, canvases, and settings can have separate synchronization scopes. On first connection, decide whether local or remote state is authoritative.
 
-If a local workspace is incorrectly bound to multiple libraries, the client shows a conflict. Transfer it to the correct library or keep a local copy. Disable automatic sync and export a ZIP before resolving; do not repeatedly overwrite both sides.
+If a local workspace is incorrectly bound to multiple libraries, the client shows a conflict. Transfer it to the correct library or keep a local copy. Pause sync and back up existing data before resolving the conflict.
 
 ## Disconnect and recover
 

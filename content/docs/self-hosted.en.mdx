@@ -6,6 +6,8 @@ icon: Server
 
 NoteGen Server provides accounts, device pairing, realtime sync, team collaboration, and account administration for NoteGen. This guide is for users running an experimental instance on their own Linux server or trusted local network.
 
+To use the beta service run by NoteGen, see [Use NoteGen Official Sync](/en/docs/guides/notegen-sync).
+
 > NoteGen Server is experimental. Deployment, configuration, and database structures may change. Always keep your local NoteGen Markdown files and never treat an experimental instance as the only copy of important data.
 
 ## Choose a deployment method
@@ -138,7 +140,7 @@ Public registration increases moderation and maintenance work. Keep personal ins
 
 ### 7. Connect NoteGen
 
-In NoteGen sync settings, select NoteGen Server and enter the exact `PUBLIC_BASE_URL`, then register or sign in.
+Under **Settings → Sync → NoteGen Sync → Self-hosted server**, enter the exact `PUBLIC_BASE_URL`. Follow the instance's registration process to get an account, then sign in, link a workspace, and confirm the sync scope. See [Connect to a self-hosted NoteGen service](/en/docs/guides/self-hosted-client) for the client steps.
 
 Validate the connection in this order:
 
@@ -147,7 +149,7 @@ Validate the connection in this order:
 3. briefly take one device offline and edit the test content on both devices;
 4. reconnect and confirm sync continues while local Markdown remains available.
 
-See [Sync](/en/docs/settings/sync) for Git, S3, WebDAV, and cloud-drive options.
+See [Sync](/en/docs/settings/sync) for other sync options.
 
 ## Storage capacity
 

@@ -10,6 +10,7 @@ NoteGen shares Markdown, records, and the main AI workflow across platforms, but
 | --- | --- | --- | --- |
 | Markdown editing | Full editor with source mode, split groups, and separate windows | touch layout | touch layout |
 | Records and AI organization | supported | supported | supported |
+| LLM Wiki | Organize from folder details and browse the Wiki overview | Organize from the LLM Wiki menu in Writing | Organize from the LLM Wiki menu in Writing |
 | Canvas | full desktop tools | touch editing | touch editing |
 | System tray and global shortcuts | supported, desktop-dependent | unavailable | unavailable |
 | Browser web clipper | Chrome, Edge, and Firefox extension | unavailable | unavailable |
@@ -18,12 +19,14 @@ NoteGen shares Markdown, records, and the main AI workflow across platforms, but
 | NoteGen local MCP service | supported | unavailable | unavailable |
 | OCR | system OCR on macOS; local OCR/VLM elsewhere | system capability or VLM | system capability or VLM |
 | Git / S3 / WebDAV sync | supported | availability depends on mobile implementation | availability depends on mobile implementation |
+| NoteGen Sync | Official Sync (Beta) or self-hosted server | Official Sync (Beta) or self-hosted server | Official Sync (Beta) or self-hosted server |
 | Cloud folder | choose a local cloud-drive folder | grant a OneDrive or other folder through the system picker | migrate into NoteGen's iCloud Drive container |
-| Local ZIP backup | supported | system file picker | system file picker |
+| Backup & Restore settings | local snapshots | desktop only | desktop only |
 | Developer tools and diagnostics | full | limited diagnostics | limited diagnostics |
 
 ## Common platform differences
 
+- Availability of LLM Wiki and NoteGen Sync depends on which options your client shows. See the [LLM Wiki guide](/en/docs/guides/llm-wiki) and the [official NoteGen Sync guide](/en/docs/guides/notegen-sync).
 - `localhost` means the current device. A phone cannot use it to reach a model, MCP service, or self-hosted server on a computer; use an accessible LAN or public address.
 - iOS and Android impose stricter background, filesystem, and microphone limits, so automatic sync and long tasks can be affected by system scheduling.
 - Linux desktop environments vary in tray, font, and file-association support.

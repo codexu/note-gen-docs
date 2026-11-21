@@ -1,0 +1,34 @@
+---
+title: Organize material with LLM Wiki
+description: Turn notes, records, and canvases into Markdown source summaries and topic notes, then check citations against the original material.
+icon: BookOpen
+---
+
+LLM Wiki uses a chat model to extract key points from individual sources and combine related findings across sources into topic notes. The results are Markdown files in the current workspace's `Wiki` folder. You can open, edit, and sync them like other notes.
+
+This guide applies to client versions that show **LLM Wiki** under **Settings → Knowledge base**.
+
+## Choose material and start organizing
+
+1. Open **Settings → Knowledge base** and confirm that **LLM Wiki** is enabled. Organization uses the primary model by default. To choose a dedicated model, open **Wiki advanced settings and tasks → Organization model**. LLM Wiki only requires an available chat model.
+2. Choose the entry point for your device.
+   - On **desktop**, open a folder with Markdown files in the file tree. In its details, turn on **Include in LLM Wiki**, then click **Start organizing**. The selection includes subfolders.
+   - On **mobile**, open the source folder in **Writing**, tap **LLM Wiki** next to the search field, then choose **Include and organize**. If the folder is already included, choose **Start organizing** on the first run.
+
+You can also choose **Add to smart organization** from the menu of a Markdown note, an individual record, a record tag, or a canvas. On the first run, choose **Start organizing** from the same menu. On desktop, open the `Wiki` folder and click **Choose sources** to add material and check progress in one place.
+
+## Review results and original material
+
+- Open `Wiki/索引.md` in the workspace to browse the results, or choose **View Wiki files** from a source menu to find its summary and related topics.
+- `Wiki/来源摘要/` holds summaries of individual sources. `Wiki/主题/` brings together material from multiple sources on the same topic.
+- In the editor, click a numbered citation in a topic note to see available excerpts from the original material. You can also open the source summary. Check the original excerpts when verifying an important claim.
+- To use knowledge in Agent, turn on **Allow AI to reference other notes** under **Settings → Knowledge base → Material and chat**. Agent can look up Wiki content and related original material when needed. To index more original material for semantic retrieval, enable [RAG semantic search](/en/docs/guides/knowledge-base) as well.
+
+## Update, retry, and sync
+
+- After the first run, NoteGen incrementally handles new and edited material in scope. Organization runs in the foreground and resumes when you return to the app. On desktop, you can also choose **Update changed notes** from the source folder's details.
+- Open **Wiki advanced settings and tasks** to check token usage, see why a task failed, and retry. Changing **Wiki language** reorganizes the selected material. If you use an online organization model, its provider receives the source text being processed.
+- Automatic organization preserves manually edited Wiki files. To replace a manually edited file with freshly generated content, choose **Reorganize** or use **Back up and reorganize** on a failed task. The existing file is first copied to `Wiki/备份/`.
+- Wiki Markdown syncs like other notes. Organizing the same source on several devices can consume tokens more than once. Choose **Pause organization** in Knowledge base settings on the other devices to keep reading the synced files there.
+
+See [Knowledge base settings](/en/docs/settings/rag) for source types, path exclusions, and Agent retrieval options.

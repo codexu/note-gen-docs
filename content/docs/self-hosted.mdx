@@ -6,6 +6,8 @@ icon: Server
 
 NoteGen Server 为 NoteGen 提供账号、设备关联、实时同步、团队协作和账号管理服务。本指南面向希望在自己的 Linux 服务器或受信局域网中运行实验实例的用户。
 
+使用由 NoteGen 运营的测试服务，参见[使用 NoteGen 官方同步](/cn/docs/guides/notegen-sync)。
+
 > NoteGen Server 当前处于实验阶段，部署方式、配置和数据库结构仍可能变化。请始终保留 NoteGen 本地 Markdown，不要把实验实例作为重要数据的唯一副本。
 
 ## 选择部署方式
@@ -138,7 +140,7 @@ Caddy 会自动申请和续期 HTTPS 证书。开放公网前先确认 `SETUP_TO
 
 ### 7. 连接 NoteGen
 
-在 NoteGen 的同步设置中选择 NoteGen Server，填写与 `PUBLIC_BASE_URL` 完全一致的服务器地址，然后注册或登录。
+在 **设置 → 同步配置 → NoteGen 同步 → 自建服务器**填写与 `PUBLIC_BASE_URL` 完全一致的地址。按实例的注册方式获取账号并登录，再关联工作区和确认同步范围。客户端步骤参见[连接 NoteGen 自托管服务](/cn/docs/guides/self-hosted-client)。
 
 连接后建议按以下顺序验证：
 
@@ -147,7 +149,7 @@ Caddy 会自动申请和续期 HTTPS 证书。开放公网前先确认 `SETUP_TO
 3. 让一台设备短暂离线，分别修改测试内容；
 4. 恢复网络，确认同步可以继续且本地 Markdown 仍然存在。
 
-其他 Git、S3、WebDAV 和云盘方案参见[同步配置](/cn/docs/settings/sync)。
+其他同步方案参见[同步配置](/cn/docs/settings/sync)。
 
 ## 容量设置
 

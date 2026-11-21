@@ -4,7 +4,7 @@ description: Learn what NoteGen stores locally and which features connect to ext
 icon: ShieldCheck
 ---
 
-NoteGen works without an account. Notes, records, chats, memories, vector indexes, and settings are stored locally by default. Network transfers depend on the features you enable.
+NoteGen stores notes, records, chats, memories, vector indexes, and settings locally by default. Local features are available without signing in. Network transfers depend on the features you enable.
 
 ## Local data
 
@@ -13,15 +13,16 @@ NoteGen works without an account. Notes, records, chats, memories, vector indexe
 - Records, tags, chats, memories, and activity events are stored in local SQLite databases.
 - Model, sync, MCP, and interface settings are stored in local configuration files.
 
-Switching workspaces does not move files from the previous workspace. Create a local ZIP backup before a full migration.
+Switching workspaces leaves files in their existing location. Back up local data and the workspace before a full migration.
 
 ## Features that may use the network
 
 | Feature | Data that may be sent | Destination |
 | --- | --- | --- |
 | Built-in free or custom online models | Prompts, selected context, images, audio, or text being processed | The configured model provider |
+| LLM Wiki organization | Text from selected notes, records, or canvases used to generate summaries and topic notes | The selected organization model provider |
 | Knowledge-base answers | Query text and retrieved note excerpts | Configured chat, embedding, or rerank providers |
-| Cloud sync | Markdown, assets, records, chats, canvases, and permitted settings | The selected Git, S3, WebDAV, cloud-folder, or self-hosted service |
+| Cloud sync | Markdown, assets, and application data supported by the selected provider | The selected Git, S3, WebDAV, cloud folder, official NoteGen Sync service, or self-hosted server |
 | Image hosting | Uploaded images and authentication requests | Selected image host |
 | MCP | Tool arguments and context required by the tool | Selected MCP server |
 | Web search | Search queries and context needed to process results | Native model search or the selected search provider |
@@ -31,6 +32,12 @@ Switching workspaces does not move files from the previous workspace. Create a l
 
 Startup analytics does not contain note content, file names, file paths, AI chats, or a hardware machine ID.
 
+## Official NoteGen Sync (Beta)
+
+Official Sync requires an account. The service stores account and device details, sync metadata, encrypted content and attachments, and limited operational logs. By default, the service manages the keys and can recover content keys. See [About the beta service](https://sync.notegen.top/service/).
+
+With preference sync enabled, the official service syncs a fixed set of editor, outline, record display, and canvas preferences. API keys, tokens, local paths, and indexes stay on the device. See the [official NoteGen Sync guide](/en/docs/guides/notegen-sync).
+
 ## iCloud Drive sync
 
 On iOS, users can choose to migrate the current workspace to NoteGen's iCloud Drive container. NoteGen copies Markdown files, images, audio, and other workspace files into that container, after which Apple iCloud synchronizes them between devices signed in to the same Apple Account. The original local workspace remains as a safety copy.
@@ -39,7 +46,7 @@ NoteGen cannot access the user's Apple Account and does not receive iCloud Drive
 
 ## Sensitive settings and sync
 
-Exclude Sensitive Settings is enabled by default. Tokens, passwords, secrets, the selected sync provider, image-host settings, MCP settings, workspace paths, and other private or device-specific values are excluded. NoteGen asks for confirmation before disabling this protection.
+For providers that offer **Exclude Sensitive Settings**, the option is enabled by default. It excludes tokens, passwords, secrets, the selected sync provider, image-host settings, MCP settings, workspace paths, and other private or device-specific values. NoteGen asks for confirmation before disabling this protection.
 
 ## Local services and data deletion
 

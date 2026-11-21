@@ -39,19 +39,22 @@ Sort by name, creation time, or modification time in ascending or descending ord
 
 ## Knowledge base
 
-File and folder menus can:
+On desktop, open the source folder's details, turn on **Include in LLM Wiki**, then choose **Start organizing** to process Markdown in the folder and its subfolders. Use **View Wiki files** in a source menu to open related summaries and topic notes. For mobile steps and citations, see [Organize material with LLM Wiki](/en/docs/guides/llm-wiki).
+
+File and folder menus also provide RAG index controls.
 
 - calculate or delete vectors manually;
 - toggle automatic vectors for one file;
-- exclude a file from the knowledge base;
 - batch-calculate or remove folder vectors;
 - display folder index statistics.
+
+Excluding a file through its knowledge-base menu removes it from both LLM Wiki organization and RAG retrieval.
 
 The Skills directory is loaded as workspace Skills rather than ordinary knowledge-base content.
 
 ## Sync
 
-The primary provider can be GitHub, Gitee, GitLab, Gitea, S3, WebDAV, a cloud folder, or experimental NoteGen self-hosting. Items show status, and upload, pull, and delete use the selected provider. Different workspaces can map to different Git repositories.
+The primary provider can be NoteGen Sync, GitHub, Gitee, GitLab, Gitea, S3, WebDAV, or a cloud folder. Items show status, and upload, pull, and delete use the selected provider. Different workspaces can map to different Git repositories. NoteGen Sync supports the official beta service and self-hosted servers. To connect to the beta service, see [Use NoteGen Official Sync](/en/docs/guides/notegen-sync).
 
 ## Export and unsupported files
 

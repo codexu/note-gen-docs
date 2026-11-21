@@ -1,36 +1,34 @@
 ---
 title: Build and use a knowledge base
-description: Index the workspace and retrieve your own notes in Chat or Agent.
+description: Organize material with LLM Wiki or index original material for RAG semantic search.
 icon: BookOpen
 ---
 
-The knowledge base finds related passages across Markdown files. It does not train the model; it retrieves workspace content and adds it to the current conversation when you ask a question.
+These steps apply to clients that show **LLM Wiki** and **RAG semantic search** under **Settings → Knowledge base**. In earlier clients, use Knowledge Base settings to choose retrieval models and build an index directly.
 
-<NoteGenDocPreview kind="settings" section="rag" lang="en" label="Knowledge Base settings with simulated index status" />
+## Choose a knowledge base feature
 
-## Prepare models
+- **LLM Wiki** helps you maintain a collection over time, such as turning project reports into topic notes that stay up to date. Use your configured chat model to get started. See [Organize material with LLM Wiki](/en/docs/guides/llm-wiki).
+- **RAG semantic search** finds passages by meaning across a larger collection of original material. It can find several incident reports that describe the same problem in different words. Vector search requires an embedding model. A reranker is optional.
 
-Add an `embedding` model under Model Services. An optional `rerank` model can reorder initial matches, but the knowledge base works without one.
+Each feature works independently. When both are enabled, knowledge search can use the Wiki and the original material together.
 
-## Build the index
+## Build a RAG index
 
-1. Open Settings → Knowledge Base.
-2. Select the embedding model and optional reranker.
-3. Configure chunk size, overlap, and result count, or keep the defaults.
-4. Build an index for the workspace or selected folders.
-5. Wait for completion and review any failed files.
-
-The index primarily targets Markdown. Automatic calculation can update an indexed file after it changes. After bulk moves, external edits, or a workspace switch, review index status.
+1. Under **Settings → Model Services**, add an `embedding` model and test its connection.
+2. Open **Settings → Knowledge base**, enable **RAG semantic search**, and select the embedding model. To use a reranker, choose it under **RAG advanced settings, retrieval tests, and maintenance**.
+3. Click **Rebuild** under **Index status**. To index a specific folder on desktop, open it and click **Update folder index** in its **RAG semantic search** card.
+4. Wait for indexing to finish. Review failed items in advanced settings, or enter a query in **Retrieval test** and check the results.
 
 ## Use it in a conversation
 
-Open Chat or Agent and enable Knowledge Base in the toolbar before asking. Include a clear subject, date, or document scope—for example, “Using the project weekly reports, summarize the three main risks in July.” Ask for source file names so you can verify the original text.
+Turn on **Allow AI to reference other notes** under **Settings → Knowledge base → Material and chat**. Include a subject, date, or scope in your question. For example, ask “What were the three main risks in July according to the project weekly reports?” When a reply includes sources, use them to verify the original material.
 
 ## Maintenance and privacy
 
 - Rebuild after changing the embedding model because vectors from different models are not interchangeable.
-- Rebuild after deleting or moving many files to remove stale paths.
-- The index is local, but online embedding and reranking providers receive the text chunks they process.
-- Retrieval depends on chunking and model quality. A missing result does not prove the content is absent.
+- After bulk moves, external edits, or a workspace switch, check index status before rebuilding affected indexes.
+- The index stays on the device. Online embedding and reranking services receive the text they process.
+- If material is missing from results, check source types, excluded paths, and index status. Use **Retrieval test** to review your query terms and thresholds.
 
 See [Knowledge Base settings](/en/docs/settings/rag) for parameters.

@@ -8,7 +8,7 @@ This guide uses **[AIHubMix](https://aihubmix.com/?aff=6rfO)** to configure your
 
 ## Before you start
 
-- Install and open NoteGen. These steps follow desktop version `0.38.2`.
+- Install and open NoteGen. The model service previews are based on desktop version `0.38.2`.
 - Sign in to [AIHubMix](https://aihubmix.com/?aff=6rfO), then open the console to create and copy an API key.
 - Open the model list on [AIHubMix](https://aihubmix.com/?aff=6rfO) and copy a model ID. This guide uses `gpt-5.6-terra` as its chat example; availability depends on the provider's current list and your account permissions.
 
@@ -79,9 +79,11 @@ Send a short message in the right-hand chat panel, such as “Describe Markdown 
 
 Editor AI features follow the current main model unless you choose a separate editor model. Select text in a note, open **AI** in the floating toolbar, and choose a writing action such as polish, shorten, expand, or translate. To select a separate model, open **Settings → Editor Settings → Default models → Editor model**.
 
-## Configure knowledge-base models (optional)
+## Configure RAG retrieval models (optional)
 
-A knowledge base needs an embedding model to generate vectors. A reranker is optional and improves result ordering.
+LLM Wiki uses your primary chat model by default to organize material. See [Organize material with LLM Wiki](/en/docs/guides/llm-wiki).
+
+RAG semantic search uses an embedding model to build a vector index of original material. You can add a reranker to improve result ordering.
 
 ### 1. Add an embedding model
 
@@ -99,7 +101,7 @@ If needed, add a reranking model supported by the provider, such as `qwen3-reran
 
 <NoteGenDocPreview kind="model-setup" step="knowledge-models" lang="en" label="Select embedding and reranking models for the knowledge base" />
 
-Open **Settings → Knowledge Base → Retrieval models** and select the embedding model and optional reranker.
+Open **Settings → Knowledge base**. If **RAG semantic search** appears, turn it on and select the embedding model you added. To select a reranker, expand **RAG advanced settings, retrieval tests, and maintenance**. In earlier clients, both model selectors are under **Knowledge Base → Retrieval models**.
 
 After changing embedding models, recompute your knowledge-base vectors to avoid mixing vectors from different models. Continue with [Build and use a knowledge base](/en/docs/guides/knowledge-base).
 
