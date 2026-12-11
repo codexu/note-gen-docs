@@ -133,7 +133,7 @@ Use a code-native replica for product UI that already has a matching component. 
 
 ### 模型配置复刻（2026-10-13）
 
-`NoteGenModelSettingsReplica` 现在接入 `settings-replica.tsx` 的 AI 分类，中英文 MDX、设置窗口与组件画廊共用。默认展示 AIHubMix 的固定演示密钥与两个模型。平台列表通过 `/api/model-providers` 读取 NoteGen 真实 CDN manifest，再读取 `providerTemplates` 指向的数据；图标、名称、服务地址、创建密钥链接、赞助与推广信息取自远端。中文页面仍使用桌面版列表，`providerTemplatesChina` 只对应大陆 App Store 渠道，不按页面语言选择。
+`NoteGenModelSettingsReplica` 现在接入 `settings-replica.tsx` 的 AI 分类，中英文 MDX、设置窗口与组件画廊共用。默认展示 AIHubMix 的固定演示密钥与两个模型。平台列表通过 `/api/model-providers` 读取 NoteGen 配置清单，再读取 `providerTemplates` 指向的数据。图标、名称、服务地址、创建密钥链接、赞助与推广信息取自远端。默认使用通用列表，中文商务合作页通过 `providerStorefront="china"` 展示中国大陆 App Store 渠道的 `providerTemplatesChina`。推广短句按客户端样式播放渐变，在系统开启减少动态效果时保持静止。
 
 公开 props：`lang`、`initialTab`、`initialProviders`、`providerTemplates`。省略 `providerTemplates` 时加载真实 CDN 列表；提供该参数时使用冻结场景数据，适合复用与视频编排。配置修改、复制、删除、模型选择和检测结果仅使用内存，不保存密钥，不调用真实 AI 接口。检测前清空必要字段可展示模拟失败；重新加载页面恢复初始状态。
 

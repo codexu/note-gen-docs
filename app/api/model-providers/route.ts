@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server"
+import { NextResponse, type NextRequest } from "next/server"
 import { providerManifestURL, type ProviderTemplate } from "@/components/notegen/model-settings/types"
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -30,15 +30,15 @@ async function readJSON(address: string): Promise<unknown> {
   return response.json()
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const manifest = await readJSON(providerManifestURL)
     if (!isRecord(manifest) || manifest.schemaVersion !== 1 || !isRecord(manifest.configs)) {
       throw new Error("Invalid config manifest")
     }
-    // Match the desktop app. The China list is for the mainland App Store,
-    // not for the Chinese language setting.
-    const entry = manifest.configs.providerTemplates
+    // The default mirrors the desktop app. Previews can opt into the mainland App Store list.
+    const configKey = request.nextUrl.searchParams.get("storefront") === "china" ? "providerTemplatesChina" : "providerTemplates"
+    const entry = manifest.configs[configKey]
     if (!isRecord(entry) || typeof entry.versionCode !== "number" || !Number.isFinite(entry.versionCode) || entry.versionCode < 0) {
       throw new Error("Missing provider template entry")
     }

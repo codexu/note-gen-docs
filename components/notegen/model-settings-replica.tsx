@@ -58,7 +58,21 @@ function ProviderTitle({ provider, count = 0, lang, linkName = false }: { provid
     <span className="grid h-5 shrink-0 items-center overflow-hidden">
       <motion.span className="col-start-1 row-start-1 inline-flex h-full items-center justify-self-end gap-1.5" variants={{ rest: { y: "0%", opacity: 1 }, hovered: { y: hasModels ? "-100%" : "0%", opacity: hasModels ? 0 : 1 } }} transition={hasModels ? transition : { duration: 0 }}>
         {provider.sponsored ? <Badge variant="secondary">{lang === "en" ? "Sponsor" : "赞助商"}</Badge> : null}
-        {provider.promotion ? <span title={provider.promotion} className="shrink-0 whitespace-nowrap bg-clip-text text-xs font-medium text-transparent" style={{ backgroundImage: "linear-gradient(90deg,hsl(var(--promotion-gradient-start)),hsl(var(--promotion-gradient-middle)),hsl(var(--promotion-gradient-end)))" }}>{provider.promotion}</span> : null}
+        {provider.promotion ? (
+          <motion.span
+            title={provider.promotion}
+            animate={reducedMotion ? undefined : { backgroundPosition: ["0% 50%", "100% 50%"] }}
+            transition={{ duration: 6, ease: "linear", repeat: Infinity, repeatType: "loop" }}
+            className="shrink-0 whitespace-nowrap bg-clip-text text-xs font-medium text-transparent"
+            style={{
+              backgroundImage: "linear-gradient(90deg, hsl(var(--promotion-gradient-start)) 0%, hsl(var(--promotion-gradient-middle)) 16.667%, hsl(var(--promotion-gradient-end)) 33.333%, hsl(var(--promotion-gradient-start)) 50%, hsl(var(--promotion-gradient-middle)) 66.667%, hsl(var(--promotion-gradient-end)) 83.333%, hsl(var(--promotion-gradient-start)) 100%)",
+              backgroundPosition: "0% 50%",
+              backgroundSize: "200% 100%",
+            }}
+          >
+            {provider.promotion}
+          </motion.span>
+        ) : null}
       </motion.span>
       {hasModels ? <motion.span className="pointer-events-none col-start-1 row-start-1 flex h-full items-center justify-self-end" variants={{ rest: { y: "100%", opacity: 0 }, hovered: { y: "0%", opacity: 1 } }} transition={transition}><Badge variant="secondary" className="tabular-nums" aria-label={modelSettingsCopy(lang)("modelCount", { count })}>{count}</Badge></motion.span> : null}
     </span>
@@ -76,9 +90,10 @@ export interface NoteGenModelSettingsReplicaProps {
   tutorialMarks?: boolean
   /** Frozen CDN snapshot for reusable scenes. Omit to load the live list. */
   providerTemplates?: ProviderTemplate[]
+  providerStorefront?: "global" | "china"
 }
 
-export function NoteGenModelSettingsReplica({ lang = "cn", initialTab = "connection", initialProviders, initialExpandedModels = [], initialNotice = "", initialCheckState = "idle", view = "full", tutorialMarks = false, providerTemplates }: NoteGenModelSettingsReplicaProps) {
+export function NoteGenModelSettingsReplica({ lang = "cn", initialTab = "connection", initialProviders, initialExpandedModels = [], initialNotice = "", initialCheckState = "idle", view = "full", tutorialMarks = false, providerTemplates, providerStorefront = "global" }: NoteGenModelSettingsReplicaProps) {
   const t = modelSettingsCopy(lang)
   const id = useId()
   const sequence = useRef(0)
@@ -102,14 +117,15 @@ export function NoteGenModelSettingsReplica({ lang = "cn", initialTab = "connect
     let active = true
     setLoading(true)
     setFailed(false)
-    fetch("/api/model-providers", { signal: controller.signal }).then(async response => {
+    const endpoint = providerStorefront === "china" ? "/api/model-providers?storefront=china" : "/api/model-providers"
+    fetch(endpoint, { signal: controller.signal }).then(async response => {
       if (!response.ok) throw new Error("Provider list unavailable")
       const payload: ProviderTemplateResponse = await response.json()
       if (!Array.isArray(payload.providers)) throw new Error("Invalid provider list")
       if (active) setTemplates(payload.providers)
     }).catch(() => { if (active) setFailed(true) }).finally(() => { if (active) setLoading(false) })
     return () => { active = false; controller.abort() }
-  }, [providerTemplates, retry])
+  }, [providerTemplates, providerStorefront, retry])
 
   const current = providers.find(provider => provider.key === selected)
   const template = current?.custom ? undefined : templates.find(item => item.key === current?.templateKey || item.baseURL === current?.baseURL)

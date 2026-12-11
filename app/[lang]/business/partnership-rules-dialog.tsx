@@ -48,7 +48,7 @@ export function PartnershipRulesDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button size="lg">
+        <Button size="default" variant="outline" className="min-h-11">
           <ListChecksIcon data-icon="inline-start" />
           {triggerText}
         </Button>
