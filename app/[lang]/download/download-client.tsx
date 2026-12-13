@@ -105,6 +105,20 @@ const copy = {
     allPlatforms: "选择你的平台",
     allPlatformsDescription: "同一份 NoteGen，覆盖桌面端和移动端。",
     packagesLabel: "可用安装包",
+    requirements: {
+      title: "系统要求",
+      platform: "平台",
+      minimum: "最低要求",
+      recommended: "推荐配置",
+      rows: [
+        ["Windows", "Windows 10（x64），WebView2 111+", "Windows 11，最新版 WebView2"],
+        ["macOS", "macOS 11，Safari 16.4+（Intel 或 Apple 芯片）", "macOS 13.3 或更高版本"],
+        ["Linux", "Ubuntu 22.04（x86_64，AppImage）或同等环境", "Ubuntu 24.04 或更新的同等环境"],
+        ["Android", "Android 10（ARM64），系统 WebView 111+", "Android 12 或更高版本，最新版系统 WebView"],
+        ["iPhone / iPad", "iOS 或 iPadOS 16.4", "iOS 或 iPadOS 17 及以上"],
+      ],
+      note: "以上版本为兼容性参考。若启动后出现白屏，请先更新系统和对应的 WebView 或 Safari。",
+    },
     groups: {
       windows: {
         title: "Windows",
@@ -230,6 +244,20 @@ const copy = {
     allPlatformsDescription:
       "The same NoteGen experience across desktop and mobile.",
     packagesLabel: "Available packages",
+    requirements: {
+      title: "System requirements",
+      platform: "Platform",
+      minimum: "Minimum",
+      recommended: "Recommended",
+      rows: [
+        ["Windows", "Windows 10 (x64), WebView2 111+", "Windows 11 with the latest WebView2"],
+        ["macOS", "macOS 11 with Safari 16.4+ (Intel or Apple silicon)", "macOS 13.3 or later"],
+        ["Linux", "Ubuntu 22.04 (x86_64, AppImage) or equivalent", "Ubuntu 24.04 or a comparable newer distribution"],
+        ["Android", "Android 10 (ARM64), system WebView 111+", "Android 12 or later with the latest system WebView"],
+        ["iPhone / iPad", "iOS or iPadOS 16.4", "iOS or iPadOS 17 or later"],
+      ],
+      note: "These versions are compatibility guidelines. If the app opens to a blank screen, update your operating system and WebView or Safari where applicable.",
+    },
     groups: {
       windows: {
         title: "Windows",
@@ -571,6 +599,9 @@ export default function DownloadClient({
             </CardContent>
             <CardFooter className="flex-wrap gap-2 border-t">
               <Button variant="ghost" size="sm" asChild>
+                <a href="#system-requirements">{t.requirements.title}</a>
+              </Button>
+              <Button variant="ghost" size="sm" asChild>
                 <a href="#release-history">{t.history}</a>
               </Button>
               <Button variant="ghost" size="sm" asChild>
@@ -609,6 +640,43 @@ export default function DownloadClient({
             ))}
           </div>
         </div>
+      </SectionWrap>
+
+      <SectionWrap className="py-12 md:py-16">
+        <section id="system-requirements" className="scroll-mt-24">
+          <h2 className="mb-6 text-2xl font-bold tracking-tight sm:text-3xl">
+            {t.requirements.title}
+          </h2>
+          <div className="overflow-hidden rounded-xl border">
+            <table className="block w-full text-left text-sm leading-6 md:table md:table-fixed">
+              <thead className="hidden bg-muted/50 text-muted-foreground md:table-header-group">
+                <tr>
+                  <th scope="col" className="w-1/5 px-5 py-3 font-medium">{t.requirements.platform}</th>
+                  <th scope="col" className="px-5 py-3 font-medium">{t.requirements.minimum}</th>
+                  <th scope="col" className="px-5 py-3 font-medium">{t.requirements.recommended}</th>
+                </tr>
+              </thead>
+              <tbody className="block divide-y md:table-row-group md:border-t">
+                {t.requirements.rows.map(([platform, minimum, recommended]) => (
+                  <tr key={platform} className="block space-y-3 p-4 md:table-row md:space-y-0 md:p-0">
+                    <th scope="row" className="block font-medium md:table-cell md:px-5 md:py-4">
+                      {platform}
+                    </th>
+                    <td className="block md:table-cell md:px-5 md:py-4">
+                      <span className="block text-muted-foreground md:hidden">{t.requirements.minimum}</span>
+                      {minimum}
+                    </td>
+                    <td className="block md:table-cell md:px-5 md:py-4">
+                      <span className="block text-muted-foreground md:hidden">{t.requirements.recommended}</span>
+                      {recommended}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-4 text-sm leading-6 text-muted-foreground">{t.requirements.note}</p>
+        </section>
       </SectionWrap>
 
       <SectionWrap className="py-12 md:py-16">
