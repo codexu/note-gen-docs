@@ -1,36 +1,63 @@
 ---
 title: 导入文档与迁移工作区
-description: 导入 Markdown、Notion ZIP 和常见办公文档，并在迁移失败时安全回滚。
+description: 直接打开本地 Markdown 笔记，或导入其他软件导出的笔记。批量导入文档、表格和电子书时，NoteGen 会自动将它们转成 Markdown。
 icon: Import
 ---
 
-导入会在当前工作区创建文件。开始前确认目标文件夹，并为已有工作区创建 ZIP 备份，避免同名文件或资源路径覆盖。
+已有本地 Markdown 文件夹时，可以直接把它设为[工作区](/cn/docs/preview/files#工作区)。NoteGen 会读写原文件。如果想把笔记复制到当前工作区，请使用导入功能。导入前确认目标文件夹并创建 ZIP 备份，避免覆盖同名文件。
 
 <NoteGenDocPreview kind="desktop-files" lang="cn" label="包含模拟工作区文件的桌面文件管理器" />
 
+## Obsidian
+
+在 NoteGen 桌面端点击底部状态栏中的工作区，选择 [Obsidian 仓库](https://help.obsidian.md/Files+and+folders/How+Obsidian+stores+data)的根目录。笔记和附件留在原处，无需导出。依赖 Obsidian 插件生成的内容可能显示不同。
+
+## Logseq
+
+如果使用 [Logseq 的 Markdown 文件库](https://github.com/logseq/docs/blob/master/pages/How%20to%20create%20a%20Logseq%20graph%20using%20existing%20Markdown%20files.md)，在 NoteGen 桌面端将包含 `pages` 和 `journals` 的上级目录设为工作区。此方式适用于本地 `.md` 文件，数据库版需先导出 Markdown。
+
+## Joplin
+
+在 Joplin 中右键点击要迁移的笔记本，选择[导出为 Markdown](https://discourse.joplinapp.org/t/export-to-markdown-or-txt/47825)。将导出目录设为 NoteGen 工作区，或按下方步骤把文件复制到现有工作区。
+
+## 其他笔记软件
+
+先看笔记保存在什么地方、能导出什么格式。只要能拿到 `.md` 文件，就可以用 NoteGen 打开原文件夹，或批量导入到当前工作区。
+
+| 你正在使用的软件 | 如何准备笔记 |
+| --- | --- |
+| [Typora](https://support.typora.io/File-Management/) 等本地 Markdown 编辑器 | 在 NoteGen 桌面端选择存放 `.md` 文件的文件夹作为工作区，无需导出。 |
+| [思源笔记](https://github.com/siyuan-note/siyuan/blob/master/README.zh-CN.md) | 导出带 `assets` 文件夹的标准 Markdown，保留笔记与图片的相对位置。 |
+| [Bear](https://bear.app/faq/export-your-notes/) | 选中一篇或多篇笔记，导出为 Markdown（`.md`）。 |
+| [Mac 备忘录](https://support.apple.com/zh-hans/guide/notes/not201900c07/mac) | 如果系统提供 Markdown 导出选项，选中备忘录，选择 **文件 → 导出为 → Markdown**。 |
+
+使用其他软件时，优先选择 Markdown 导出。如果得到普通 ZIP，先解压，再选择包含笔记和图片的目录。只有 DOCX、RTF 或 PDF 等文档时，可以使用下方的 **导入为 Markdown**。插件、块引用和数据库等专有功能需要单独核对。
+
 ## 导入 Markdown
 
-在文件管理器的更多菜单中选择“导入 Markdown”，可批量复制 Markdown 及其可识别资源到当前工作区。导入后检查图片相对路径、内部链接和同名文件。
+在文件管理器的更多菜单中选择 **导入笔记**，再选择源文件夹。NoteGen 会把其中的 `.md` 文件和 JPG、JPEG、PNG、GIF、BMP、WebP、SVG 图片复制到当前工作区，保留子目录结构，跳过以点开头的文件和文件夹。其他附件请单独保留。导入后检查图片相对路径和内部链接。
 
 ## 导入 Notion ZIP
 
 1. 在 Notion 中导出工作区或页面，选择 Markdown/CSV 格式并包含子页面。
 2. 保留原始 ZIP，不要手动改变包内层级。
-3. 在 NoteGen 文件管理器选择“导入 Notion”。
-4. 选择 ZIP 和目标目录，等待导入完成。
+3. 在 NoteGen 文件管理器的更多菜单中选择 **导入 Notion（.zip）**。
+4. 选择 ZIP 文件，等待导入当前工作区。
 5. 抽查嵌套页面、图片、附件和文件名。
 
-数据库视图、Notion 专有块、权限和评论不能保证一对一转换。原始导出 ZIP 应保留到迁移验收完成。
+此入口提取 ZIP 中的 Markdown 和图片。需要表格数据时，另行解压导出包，选择 **导入为 Markdown** 转换其中的 CSV 文件。数据库视图、Notion 专有块、权限和评论可能无法保留。核对完成前请保留原始 ZIP。
 
 ## 将办公文档转换为 Markdown
 
-“文档转 Markdown”支持：
+在文件管理器的更多菜单中选择 **导入为 Markdown**，点击 **选择文档**，一次选择一个或多个文件。NoteGen 会在当前工作区为每份文档生成一个 `.md` 文件，保留源文件。遇到同名文件时会自动加上序号。
 
-- Word：DOC、DOCX、DOCM；
-- Excel：XLS、XLSX、XLSM、XLSB；
-- PowerPoint：PPT、PPTX、PPTM、PPS、PPSX、PPSM、POT；
-- OpenDocument：ODT、ODS、ODP；
-- RTF、EPUB、CSV 和 PDF。
+| 文件类型 | 可选扩展名 |
+| --- | --- |
+| Word 文档 | DOC、DOCX、DOCM |
+| Excel 工作簿和表格数据 | XLS、XLSX、XLSM、XLSB、CSV |
+| PowerPoint 演示文稿 | PPT、PPTX、PPTM、PPS、PPSX、PPSM、POT |
+| OpenDocument 文档、表格和演示文稿 | ODT、ODS、ODP |
+| 富文本、电子书和 PDF 文档 | RTF、EPUB、PDF |
 
 转换会尽量保留正文和可表达的结构，但复杂排版、批注、动画、公式、合并单元格和嵌入对象可能简化。扫描 PDF 没有文本层，应先通过 OCR 生成文字。
 

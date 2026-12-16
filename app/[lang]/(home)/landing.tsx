@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/card"
 import { SectionHeading } from "@/components/home/section-heading"
 import { AgentExamples } from "@/components/home/agent-examples"
+import { MarkdownWorkspace } from "@/components/home/markdown-workspace"
 import { LocalSync } from "@/components/home/local-sync"
 import { NoteGenDemo } from "@/components/home/note-gen-demo"
 import { ModelSection } from "@/components/home/model-section"
@@ -68,6 +69,22 @@ export default function HomeLanding({ lang }: { lang: "cn" | "en" }) {
       ),
     },
     {
+      question: text("已有的笔记需要迁移吗？", "Do I need to migrate my notes?"),
+      answer: text(
+        "本地 Markdown 笔记无需迁移。把原文件夹设为桌面端工作区，就能直接编辑原文件。其他笔记软件可以先导出 .md 文件，再在 NoteGen 文件管理器中选择「导入笔记」。Notion 的 Markdown/CSV 导出包可以用「导入 Notion（.zip）」提取笔记和图片。需要表格时，解压后单独选择「导入为 Markdown」，NoteGen 会自动转换 CSV 文件。",
+        "Open a local Markdown folder as a desktop workspace to edit files in place. For other apps, export .md files and choose Import Notes in the NoteGen file manager. For a Notion Markdown & CSV export, use Import Notion (.zip) to extract notes and images. For tables, unzip the export and select the CSV files under Import as Markdown. NoteGen converts them automatically."
+      ),
+      link: { href: `/${lang}/docs/guides/import-migration`, label: text("查看导入与迁移指南", "Read the import and migration guide") },
+    },
+    {
+      question: text("怎么把文档、表格和电子书转成笔记？", "How do I turn documents, spreadsheets and ebooks into notes?"),
+      answer: text(
+        "在文件管理器的更多菜单中选择「导入为 Markdown」，点击「选择文档」，可一次选中多个文件。NoteGen 会在当前工作区为每份文档生成一个 .md 文件，保留原文件。复杂排版可能会简化，扫描版 PDF 需要先做文字识别。",
+        "In the file manager’s More menu, choose Import as Markdown, then Select documents. You can select multiple files. NoteGen creates a .md file for each document in the current workspace and leaves the originals unchanged. Complex layouts may be simplified. Scanned PDFs need OCR first."
+      ),
+      link: { href: `/${lang}/docs/guides/import-migration#${text("将办公文档转换为-markdown", "convert-office-documents-to-markdown")}`, label: text("查看支持的文件格式", "See supported file formats") },
+    },
+    {
       question: text("用 AI 要付费吗？需要 API Key 吗？", "Does AI cost extra? Do I need an API key?"),
       answer: text(
         "内置的免费模型可以直接用，不用填写 API Key。接入其他在线模型时，通常需要提供自己的 API Key，费用由服务商决定。",
@@ -97,8 +114,8 @@ export default function HomeLanding({ lang }: { lang: "cn" | "en" }) {
             </h1>
             <p className="mx-auto max-w-3xl text-balance text-lg leading-8 text-muted-foreground sm:text-xl">
               {text(
-                "记下文字、语音和截图，让 AI 帮你整理成笔记。",
-                "Turn text, voice memos, and screenshots into notes with AI."
+                "记下文字、语音和截图，让 AI 帮你整理成 Markdown 笔记。",
+                "Turn text, voice memos, and screenshots into Markdown notes with AI."
               )}
             </p>
           </div>
@@ -113,18 +130,23 @@ export default function HomeLanding({ lang }: { lang: "cn" | "en" }) {
             <GitHubStarLink variant="hero" />
           </div>
           <div className="flex flex-col items-center gap-4">
-            <ul className="grid grid-cols-2 gap-x-5 gap-y-1.5 text-sm font-medium sm:flex">
+            <ul className="grid grid-cols-[auto_auto] gap-x-4 gap-y-1.5 text-sm font-medium sm:flex sm:gap-x-5">
               {[
                 text("无需登录", "No sign-in"),
                 text("本地优先", "Local-first"),
                 text("免费开源", "Free & open source"),
-                text("无广告", "Ad-free"),
               ].map(benefit => (
                 <li key={benefit} className="flex items-center gap-1.5">
                   <CheckIcon aria-hidden className="size-4 shrink-0" />
                   {benefit}
                 </li>
               ))}
+              <li>
+                <a href="#markdown" className="flex items-center gap-1.5 underline-offset-4 hover:underline">
+                  <CheckIcon aria-hidden className="size-4 shrink-0" />
+                  {text("Markdown 免迁移", "Open .md files")}
+                </a>
+              </li>
             </ul>
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <MonitorSmartphoneIcon aria-hidden className="size-4 shrink-0" />
@@ -146,6 +168,8 @@ export default function HomeLanding({ lang }: { lang: "cn" | "en" }) {
         </div>
       </section>
 
+      <MarkdownWorkspace lang={lang} />
+
       <section id="privacy" className="home-storage scroll-mt-14 border-t">
         <div className="home-bounds">
           <LocalSync lang={lang} />
@@ -160,7 +184,7 @@ export default function HomeLanding({ lang }: { lang: "cn" | "en" }) {
         <div className="home-bounds grid lg:grid-cols-[1fr_2fr]">
           <SectionHeading
             title={text("常见问题", "FAQ")}
-            description={text("了解账号、费用和数据隐私。", "Accounts, pricing and privacy.")}
+            description={text("了解账号、笔记迁移、费用和数据隐私。", "Accounts, migration, pricing and privacy.")}
           />
           <div className="home-rails home-inset divide-y border-t py-3 lg:border-t-0 lg:py-6">
             {questions.map(({ question, answer, link }) => (

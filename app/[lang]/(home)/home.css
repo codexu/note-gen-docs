@@ -130,6 +130,196 @@ body:has(.notegen-home) {
   }
 }
 
+.migration-map {
+  --step: min(6vw, 4.625rem);
+  --logo: min(10vw, 7rem);
+  --line: color-mix(in oklab, var(--foreground) 24%, transparent);
+  display: grid;
+  grid-template-columns: 1fr var(--logo) 1fr;
+  align-items: center;
+  max-width: 72rem;
+  margin: auto;
+  padding-block: 1.25rem;
+}
+
+.migration-destination {
+  grid-area: 1 / 2;
+  width: var(--logo);
+  position: relative;
+  border-radius: 23%;
+  background: black;
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 0 0 0.75rem var(--home-grid),
+    0 0 0 1.5rem var(--home-grid),
+    0 12px 24px -8px #0003;
+}
+
+.migration-row {
+  display: flex;
+  align-items: center;
+  height: var(--step);
+  color: var(--line);
+}
+
+.migration-row::before {
+  content: "";
+  width: var(--step);
+}
+
+.migration-row:nth-child(even)::before {
+  width: calc(var(--step) / 2);
+}
+
+.migration-row:nth-child(3)::before {
+  width: 0;
+}
+
+.migration-icons {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--step) * 0.2);
+  background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+}
+
+.migration-tile {
+  display: grid;
+  place-items: center;
+  width: calc(var(--step) * 0.8);
+  aspect-ratio: 1;
+  background: white;
+  border: 1px solid #0001;
+  border-radius: 24%;
+  box-shadow: 0 1px 2px #0001, 0 4px 10px -5px #0002;
+}
+
+.migration-icon {
+  width: 62%;
+  height: 62%;
+  object-fit: contain;
+}
+
+.migration-route {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  pointer-events: none;
+}
+
+.migration-route svg, .migration-mobile-paths {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+}
+
+.migration-map path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.25;
+}
+
+.migration-route::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  top: var(--end);
+  width: 7px;
+  height: 7px;
+  border-top: 1.5px solid;
+  border-right: 1.5px solid;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.migration-bank:nth-child(2) .migration-row {
+  flex-direction: row-reverse;
+}
+
+.migration-bank:nth-child(2) .migration-route {
+  transform: scaleX(-1);
+}
+
+.migration-row:has(.migration-tile:is(:hover, :focus-visible)) {
+  color: var(--foreground);
+}
+
+.migration-tile:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .migration-tile {
+    transition: transform 160ms ease-out, box-shadow 160ms;
+  }
+
+  .migration-tile:is(:hover, :focus-visible) {
+    transform: translateY(-2px) scale(1.06);
+    box-shadow: 0 5px 14px -5px #0004;
+  }
+
+  .migration-row:has(.migration-tile:is(:hover, :focus-visible)) path {
+    stroke-dasharray: 5 4;
+    animation: migration-flow 0.5s linear infinite;
+  }
+}
+
+@keyframes migration-flow {
+  to { stroke-dashoffset: -18; }
+}
+
+.migration-mobile-paths {
+  display: none;
+}
+
+@media (width < 48rem) {
+  .migration-map {
+    --logo: 4.5rem;
+    max-width: 27rem;
+    grid-template-columns: 1fr;
+    gap: 3.5rem;
+    padding-block: 0.5rem;
+  }
+
+  .migration-bank {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: clamp(0.25rem, 1.5vw, 0.75rem);
+  }
+
+  .migration-row, .migration-icons {
+    display: contents;
+  }
+
+  .migration-tile {
+    width: 100%;
+  }
+
+  .migration-row::before, .migration-route {
+    display: none;
+  }
+
+  .migration-mobile-paths {
+    display: block;
+    top: 100%;
+    height: 3.5rem;
+    color: var(--line);
+  }
+
+  .migration-bank:nth-child(2) .migration-mobile-paths {
+    top: auto;
+    bottom: 100%;
+    transform: scaleY(-1);
+  }
+
+  .migration-destination {
+    grid-area: 2 / 1;
+    justify-self: center;
+  }
+}
+
 .sync-stage {
   --sync-height: clamp(23rem, 31vw, 27rem);
   --phone-scale: 0.77;

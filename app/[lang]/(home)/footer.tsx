@@ -16,7 +16,7 @@ export default function HomeFooter({ lang }: { lang: "cn" | "en" }) {
           />
           NOTEGEN.
         </div>
-        <p>Capture first, organize later.</p>
+        <p className="sm:text-center">Capture first, organize later.</p>
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           <Link href="https://github.com/codexu/note-gen" className="hover:text-foreground">GitHub</Link>
           <Link href={`/${lang}/docs`} className="hover:text-foreground">

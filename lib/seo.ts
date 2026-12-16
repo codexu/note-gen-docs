@@ -10,7 +10,7 @@ export const siteConfig = {
 export const homeSeo = {
   cn: {
     title: 'NoteGen - 开源免费的 AI Markdown 笔记软件',
-    description: 'NoteGen 是开源免费的跨平台 AI Markdown 笔记软件，支持先记录再整理、AI 自动成文、本地笔记，以及 OneDrive、iCloud Drive 等多端同步方案。',
+    description: 'NoteGen 是开源免费的跨平台 AI 笔记软件。用 AI 将文字、语音和截图整理成 Markdown 笔记。桌面端可直接打开已有笔记文件夹，支持自建服务器、Git、OneDrive 和 iCloud Drive 等同步方式。',
     keywords: [
       'NoteGen',
       'AI 笔记软件',
@@ -21,7 +21,7 @@ export const homeSeo = {
       '先记录再整理',
       'AI 写作',
       '本地笔记',
-      '免费同步',
+      '自建同步服务器',
       '网盘同步',
       'OneDrive 笔记',
       'iCloud Drive 笔记',
@@ -29,7 +29,7 @@ export const homeSeo = {
   },
   en: {
     title: 'NoteGen - Open Source AI Markdown Notes',
-    description: 'NoteGen is an open-source AI Markdown note-taking app for capturing first, organizing later, and syncing plain files across devices with OneDrive, iCloud Drive, and more.',
+    description: 'Use AI to turn text, voice memos and screenshots into Markdown notes with NoteGen. Open existing folders on desktop and sync via your own server, Git, OneDrive or iCloud Drive.',
     keywords: [
       'NoteGen',
       'AI note-taking app',
@@ -40,7 +40,7 @@ export const homeSeo = {
       'capture first organize later',
       'AI writing',
       'local-first notes',
-      'free sync',
+      'self-hosted sync',
       'cloud drive sync',
       'OneDrive notes',
       'iCloud Drive notes',
@@ -102,7 +102,8 @@ export function getHomeJsonLd(lang: SupportedLang) {
           '先记录，再整理',
           'AI 自动整理成 Markdown 笔记',
           '桌面端和移动端记录',
-          '多端免费同步',
+          '桌面端直接打开已有 Markdown 文件夹',
+          '自建服务器、Git、S3 和 WebDAV 同步',
           'OneDrive 与 iCloud Drive 网盘同步',
           '本地笔记库',
           '开源免费',
@@ -111,7 +112,8 @@ export function getHomeJsonLd(lang: SupportedLang) {
           'Capture first, organize later',
           'AI organizes notes into Markdown drafts',
           'Capture on desktop and mobile',
-          'Free sync across devices',
+          'Open existing Markdown folders on desktop',
+          'Sync via your own server, Git, S3 or WebDAV',
           'OneDrive and iCloud Drive sync',
           'Local note library',
           'Open source and free',
