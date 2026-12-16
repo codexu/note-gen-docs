@@ -12,7 +12,7 @@ import {
 
 import type { NoteGenReplicaLanguage } from "@/components/notegen/types"
 import { cn } from "@/lib/utils"
-import { NoteGenMobileChatProvider, NoteGenMobileComposerLeading, NoteGenMobileComposerMenu, NoteGenMobileContextStrip, NoteGenMobilePermissionButton, NoteGenMobileSendButton, NoteGenMobileTextInput, type NoteGenMobileChatProps, type NoteGenMobileChatSheet } from "./mobile-chat-composer"
+import { NoteGenMobileChatProvider, NoteGenMobileComposerActions, NoteGenMobileComposerMenu, NoteGenMobileContextStrip, NoteGenMobileTextInput, type NoteGenMobileChatProps, type NoteGenMobileChatSheet } from "./mobile-chat-composer"
 
 export type NoteGenMobileScreen = "capture" | "chat" | "writing" | "canvas" | "me" | "settings" | "settings-general"
 
@@ -33,15 +33,43 @@ function Avatar() {
   )
 }
 
-export function NoteGenMobileFrame({ children, className }: { children: ReactNode; className?: string }) {
+const mobileLightTheme = {
+  "--background": "#fff",
+  "--foreground": "#17191c",
+  "--popover": "#fff",
+  "--popover-foreground": "#17191c",
+  "--muted": "#f4f4f5",
+  "--muted-foreground": "#71717a",
+  "--accent": "#f4f4f5",
+  "--accent-foreground": "#17191c",
+  "--primary": "#18181b",
+  "--primary-foreground": "#fafafa",
+  "--secondary": "#f4f4f5",
+  "--secondary-foreground": "#18181b",
+  "--destructive": "hsl(0 84.2% 60.2%)",
+  "--border": "#e4e4e7",
+  "--input": "#e4e4e7",
+  "--ring": "#a1a1aa",
+} as CSSProperties
+
+export function NoteGenMobileFrame({ children, className, followTheme = false }: {
+  children: ReactNode
+  className?: string
+  followTheme?: boolean
+}) {
   return (
     <div className={cn("relative mx-auto h-[594px] w-[294px] shrink-0", className)}>
       <i className="absolute left-0 top-[102px] h-[20px] w-[7px] rounded-l-[3px] bg-[#202124]" />
       <i className="absolute left-0 top-[140px] h-[43px] w-[7px] rounded-l-[3px] bg-[#202124]" />
       <i className="absolute left-0 top-[194px] h-[43px] w-[7px] rounded-l-[3px] bg-[#202124]" />
       <i className="absolute right-0 top-[169px] h-[66px] w-[7px] rounded-r-[3px] bg-[#202124]" />
-      <div className="absolute inset-y-0 left-[5px] z-10 h-[594px] w-[284px] overflow-hidden rounded-[36px] border-[10px] border-[#090909] bg-white shadow-[0_22px_50px_rgba(0,0,0,.20)]">
-        <div data-notegen-mobile-screen data-notegen-mobile-theme="light" className="absolute left-0 top-0 origin-top-left overflow-hidden bg-white text-[#17191c]" style={{ width: MOBILE_WIDTH, height: MOBILE_HEIGHT, transform: `scale(${MOBILE_SCALE})`, "--background": "#fff", "--foreground": "#17191c", "--popover": "#fff", "--popover-foreground": "#17191c", "--muted": "#f4f4f5", "--muted-foreground": "#71717a", "--accent": "#f4f4f5", "--accent-foreground": "#17191c", "--primary": "#18181b", "--primary-foreground": "#fafafa", "--secondary": "#f4f4f5", "--secondary-foreground": "#18181b", "--destructive": "hsl(0 84.2% 60.2%)", "--border": "#e4e4e7", "--input": "#e4e4e7", "--ring": "#a1a1aa" } as CSSProperties}>
+      <div className="absolute inset-y-0 left-[5px] z-10 h-[594px] w-[284px] overflow-hidden rounded-[36px] border-[10px] border-[#090909] bg-[#090909] shadow-[0_22px_50px_rgba(0,0,0,.20)]">
+        <div
+          data-notegen-mobile-screen
+          data-notegen-mobile-theme={followTheme ? "system" : "light"}
+          className={cn("absolute left-0 top-0 origin-top-left overflow-hidden bg-background text-foreground", followTheme && "notegen-mobile-replica")}
+          style={{ width: MOBILE_WIDTH, height: MOBILE_HEIGHT, transform: `scale(${MOBILE_SCALE})`, ...(!followTheme && mobileLightTheme) }}
+        >
           {children}
         </div>
       </div>
@@ -74,13 +102,13 @@ export function NoteGenMobileDock({ screen = "capture", lang = "cn" }: { screen?
   const activeWidth = lang === "en" && active === "capture" ? 104 : lang === "en" && active === "canvas" ? 100 : lang === "en" && active === "writing" ? 88 : 80
   const inactiveWidth = Math.round((362 - activeWidth) / 4)
   return (
-    <div className="absolute inset-x-0 bottom-0 z-30 h-[90px] bg-gradient-to-t from-white via-white/95 to-transparent px-3">
-      <nav className="relative grid h-14 w-full items-center gap-1 rounded-[22px] border border-black/10 bg-white/70 backdrop-blur-xl" style={{ gridTemplateColumns: items.map(([id]) => `${id === active ? activeWidth : inactiveWidth}px`).join(" ") }}>
+    <div className="absolute inset-x-0 bottom-0 z-30 h-[90px] bg-gradient-to-t from-background via-background/95 to-transparent px-3">
+      <nav className="relative grid h-14 w-full items-center gap-1 rounded-[22px] border border-foreground/10 bg-background/70 backdrop-blur-xl" style={{ gridTemplateColumns: items.map(([id]) => `${id === active ? activeWidth : inactiveWidth}px`).join(" ") }}>
         {items.map(([id, ItemIcon, label]) => {
           const selected = active === id
           return (
-            <span key={id} className={cn("flex h-12 min-w-0 items-center justify-center rounded-2xl px-0.5 text-[#686b70]", selected && "text-[#202226]")}>
-              <span className={cn("flex h-10 min-w-8 max-w-full items-center justify-center rounded-2xl px-2", selected && "gap-1.5 bg-[#f5f5f6] px-2.5 shadow-sm shadow-black/5")}>
+            <span key={id} className={cn("flex h-12 min-w-0 items-center justify-center rounded-2xl px-0.5 text-muted-foreground", selected && "text-foreground")}>
+              <span className={cn("flex h-10 min-w-8 max-w-full items-center justify-center rounded-2xl px-2", selected && "gap-1.5 bg-muted px-2.5 shadow-sm shadow-black/5")}>
                 <ItemIcon className="size-5 shrink-0 stroke-[1.8]" />
                 {selected && label ? <b className="max-w-32 truncate whitespace-nowrap text-xs font-medium leading-none">{label}</b> : null}
               </span>
@@ -149,7 +177,7 @@ export function NoteGenMobileChat({ lang = "cn", chatState, chatProps }: { lang?
           <NoteGenMobileComposerMenu />
           <NoteGenMobileContextStrip />
           <NoteGenMobileTextInput />
-          <div className="flex h-11 items-center justify-between"><NoteGenMobileComposerLeading /><div className="flex items-center gap-2 pr-1"><NoteGenMobilePermissionButton /><NoteGenMobileSendButton /></div></div>
+          <div className="flex h-11 items-center"><NoteGenMobileComposerActions /></div>
         </div>
       </NoteGenMobileChatProvider>
     </div>
@@ -158,25 +186,31 @@ export function NoteGenMobileChat({ lang = "cn", chatState, chatProps }: { lang?
 
 function WritingToolbar() {
   const tools = [Undo2, Redo2, WandSparkles, Bold, Highlighter, Italic, Underline, Strikethrough, Code2, Quote]
-  return <div className="flex h-[46px] shrink-0 items-center justify-between border-y border-[#e7e7e8] px-3">{tools.map((Tool, index) => <span key={index} className="flex size-9 items-center justify-center text-[#777a80]"><Tool className="size-[17px]" /></span>)}</div>
+  return <div className="flex h-[46px] shrink-0 items-center justify-between border-y border-border px-3">{tools.map((Tool, index) => <span key={index} className="flex size-9 items-center justify-center text-muted-foreground"><Tool className="size-[17px]" /></span>)}</div>
 }
 
 function FeedbackBoard({ lang }: { lang: NoteGenReplicaLanguage }) {
   return <div className="mt-8 h-[205px] bg-[#fbfbfb] p-2"><b className="text-xs">{lang === "en" ? "User feedback" : "用户反馈"}</b><div className="mt-1 grid grid-cols-3 gap-1">{Array.from({ length: 9 }, (_, i) => <div key={i} className="h-[52px] border border-[#ececef] bg-white p-1"><div className="flex items-center gap-1"><i className={cn("size-2 rounded-full", i % 3 === 0 ? "bg-[#8cb6df]" : i % 3 === 1 ? "bg-[#ba9bd5]" : "bg-[#91c8a1]")} /><i className="h-1.5 w-8 rounded bg-[#d9dce2]" /></div><div className="mt-1.5 h-1 w-full rounded bg-[#eff0f2]" /><div className="mt-1 h-1 w-3/4 rounded bg-[#eff0f2]" /><div className="mt-1.5 flex gap-1"><i className="size-1.5 rounded-full bg-[#a9bfd7]" /><i className="size-1.5 rounded-full bg-[#e5b8c2]" /><i className="size-1.5 rounded-full bg-[#b7d7bd]" /></div></div>)}</div></div>
 }
 
-export function NoteGenMobileWriting({ lang = "cn" }: { lang?: NoteGenReplicaLanguage }) {
+export function NoteGenMobileWriting({ lang = "cn", children, characterCount = 353 }: {
+  lang?: NoteGenReplicaLanguage
+  children?: ReactNode
+  characterCount?: number
+}) {
   return (
     <div className="relative min-h-0 flex-1">
       <WritingToolbar />
       <article className="h-[635px] overflow-hidden px-4 pt-[79px] text-[16px] leading-[27px]">
-        <h1 className="text-[32px] font-bold leading-tight">{lang === "en" ? "User feedback summary" : "用户反馈整理"}</h1>
-        <h2 className="mb-4 mt-9 text-2xl font-bold">{lang === "en" ? "Research overview" : "调研概览"}</h2>
-        <p>{lang === "en" ? "This round collected 12 interview records, 28 community feedback items and 9 app store suggestions." : "本轮共整理 12 份访谈记录、28 条社区反馈和 9 条应用内建议。"}</p>
-        <FeedbackBoard lang={lang} />
-        <div className="mt-8 grid grid-cols-[1.2fr_.8fr_1fr] border border-[#d9dadd] text-[15px]"><b className="border-r border-[#d9dadd] p-3">{lang === "en" ? "Need" : "需求"}</b><b className="border-r border-[#d9dadd] p-3">{lang === "en" ? "Mentions" : "提及人数"}</b><b className="p-3">{lang === "en" ? "Typical feedback" : "典型反馈"}</b><span className="border-r border-t border-[#d9dadd] p-3">{lang === "en" ? "Capture faster" : "更快捕捉碎片"}</span><span className="border-r border-t border-[#d9dadd] p-3">10</span><span className="border-t border-[#d9dadd] p-3">{lang === "en" ? "Keep the flow" : "灵感出现时不想"}</span></div>
+        {children ?? <>
+          <h1 className="text-[32px] font-bold leading-tight">{lang === "en" ? "User feedback summary" : "用户反馈整理"}</h1>
+          <h2 className="mb-4 mt-9 text-2xl font-bold">{lang === "en" ? "Research overview" : "调研概览"}</h2>
+          <p>{lang === "en" ? "This round collected 12 interview records, 28 community feedback items and 9 app store suggestions." : "本轮共整理 12 份访谈记录、28 条社区反馈和 9 条应用内建议。"}</p>
+          <FeedbackBoard lang={lang} />
+          <div className="mt-8 grid grid-cols-[1.2fr_.8fr_1fr] border border-[#d9dadd] text-[15px]"><b className="border-r border-[#d9dadd] p-3">{lang === "en" ? "Need" : "需求"}</b><b className="border-r border-[#d9dadd] p-3">{lang === "en" ? "Mentions" : "提及人数"}</b><b className="p-3">{lang === "en" ? "Typical feedback" : "典型反馈"}</b><span className="border-r border-t border-[#d9dadd] p-3">{lang === "en" ? "Capture faster" : "更快捕捉碎片"}</span><span className="border-r border-t border-[#d9dadd] p-3">10</span><span className="border-t border-[#d9dadd] p-3">{lang === "en" ? "Keep the flow" : "灵感出现时不想"}</span></div>
+        </>}
       </article>
-      <div className="absolute inset-x-0 bottom-[90px] flex h-[28px] items-center px-4 text-xs text-[#878a90]"><span>{lang === "en" ? "T 353 characters" : "Ｔ 353 字符"}</span><span className="ml-auto">{lang === "en" ? "◉ WYSIWYG　 ◷ History" : "◉ 所见即所得　 ◷ 历史"}</span></div>
+      <div className="absolute inset-x-0 bottom-[90px] flex h-[28px] items-center px-4 text-xs text-muted-foreground"><span>{lang === "en" ? `T ${characterCount} characters` : `Ｔ ${characterCount} 字符`}</span><span className="ml-auto">{lang === "en" ? "◉ WYSIWYG　 ◷ History" : "◉ 所见即所得　 ◷ 历史"}</span></div>
     </div>
   )
 }

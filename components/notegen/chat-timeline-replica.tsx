@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { AlertTriangle, ChevronDown, ChevronRight, FileText, Globe2, Layers, Loader2, MessageCircle, Play, ShieldAlert, Sparkles, Square, Terminal } from "lucide-react"
+import { AlertTriangle, ChevronDown, ChevronRight, FileText, Globe2, Layers, Loader2, MessageCircle, Palette, Play, ShieldAlert, Sparkles, Square, Terminal } from "lucide-react"
 import { Badge } from "./model-settings/ui/badge"
 import { Button } from "./model-settings/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -15,7 +15,7 @@ export type NoteGenTraceEvent = {
   kind: "tool" | "thought" | "message" | "approval" | "question" | "error"
   title: string
   status?: "pending" | "running" | "done" | "error" | "stopped"
-  tool?: "search" | "file" | "terminal" | "skill"
+  tool?: "search" | "file" | "terminal" | "skill" | "canvas"
   summary?: string
   input?: string
   output?: string
@@ -44,7 +44,7 @@ export type NoteGenTimelineProps = {
   loadingRotation?: number
 }
 
-const icons = { search: Globe2, file: FileText, terminal: Terminal, skill: Sparkles }
+const icons = { canvas: Palette, search: Globe2, file: FileText, terminal: Terminal, skill: Sparkles }
 export function NoteGenTraceSpinner({ rotation }: { rotation?: number }) {
   return <Loader2 data-chat-loading className={cn("ng-chat-spinner ng-skill-loading size-4 shrink-0", rotation === undefined && "motion-safe:animate-spin")} style={rotation === undefined ? undefined : { transform: `rotate(${rotation}deg)`, animation: "none" }} />
 }
@@ -108,7 +108,7 @@ export function NoteGenExecutionTimeline({ lang = "cn", events: supplied, status
     <style>{noteGenChatCss}</style>
     <style>{`@keyframes ng-chat-shimmer{from{background-position:100% 50%}to{background-position:-100% 50%}}@media(prefers-reduced-motion:no-preference){@supports(background-clip:text){[data-chat-tool-running="true"]{background-image:linear-gradient(110deg,var(--color-muted-foreground) 40%,var(--color-foreground) 50%,var(--color-muted-foreground) 60%);background-size:250% 100%;background-clip:text;color:transparent;animation:ng-chat-shimmer 2.4s ease-in-out infinite}}}@media(forced-colors:active){[data-chat-tool-running="true"]{animation:none;background-image:none;color:CanvasText}}`}</style>
     <button type="button" className="flex min-h-6 w-full items-center gap-2 py-0.5 text-left text-muted-foreground hover:text-foreground" aria-expanded={processOpen} onClick={() => { if (!pending) { if (open === undefined) setLocalOpen(!processOpen); onOpenChange?.(!processOpen) } }}><span className="min-w-0 flex-1 truncate">{label ?? labels[status]}</span>{processOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}</button><Separator />
-    {processOpen && <div className="flex min-w-0 flex-col gap-2">{context}<div role="list" className="flex min-w-0 flex-col gap-2">{segments.map(segment => segment.grouped && segment.events.length > 1 ? <div key={segment.id} role="listitem"><button type="button" aria-expanded={groups[segment.id] ?? false} className="flex min-h-6 w-full items-center gap-2 text-left text-muted-foreground hover:text-foreground" onClick={() => setGroup(segment.id, !groups[segment.id])}><Layers className="size-4 shrink-0" /><span className="min-w-0 flex-1 truncate">{[...new Set(segment.events.map(event => event.title))].join(" · ")}</span><span className="shrink-0 text-xs">{en ? `${segment.events.length} tools` : `${segment.events.length} 个工具`}</span>{groups[segment.id] ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}</button>{groups[segment.id] && <div role="list" className="mt-1 flex flex-col gap-1 pl-2">{segment.events.map(renderEvent)}</div>}</div> : renderEvent(segment.events[0]))}</div>{status !== "done" && <div role="status" className="flex items-center gap-2 py-1.5 text-muted-foreground">{status === "running" ? <NoteGenTraceSpinner rotation={loadingRotation} /> : status === "error" ? <AlertTriangle className="size-4" /> : status === "stopped" ? <Square className="size-4" /> : <MessageCircle className="size-4" />}{labels[status]}</div>}</div>}
+    {processOpen && <div className="flex min-w-0 flex-col gap-2">{context}<div role="list" className="flex min-w-0 flex-col gap-2">{segments.map(segment => segment.grouped && segment.events.length > 1 ? <div key={segment.id} role="listitem"><button type="button" aria-expanded={groups[segment.id] ?? false} className="flex min-h-6 w-full items-center gap-2 text-left text-muted-foreground hover:text-foreground" onClick={() => setGroup(segment.id, !groups[segment.id])}><Layers className="size-4 shrink-0" /><span className="min-w-0 flex-1 truncate">{segment.events.at(-1)?.title}</span><span className="shrink-0 text-xs">{en ? `${segment.events.length} tools` : `${segment.events.length} 个工具`}</span>{groups[segment.id] ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}</button>{groups[segment.id] && <div role="list" className="mt-1 flex flex-col gap-1 pl-2">{segment.events.map(renderEvent)}</div>}</div> : renderEvent(segment.events[0]))}</div>{status !== "done" && <div role="status" className="flex items-center gap-2 py-1.5 text-muted-foreground">{status === "running" ? <NoteGenTraceSpinner rotation={loadingRotation} /> : status === "error" ? <AlertTriangle className="size-4" /> : status === "stopped" ? <Square className="size-4" /> : <MessageCircle className="size-4" />}{labels[status]}</div>}</div>}
     {status === "stopped" && <Button type="button" variant="outline" size="sm" className="w-fit" disabled={!onResume} onClick={onResume}><Play data-icon="inline-start" />{en ? "Continue" : "继续执行"}</Button>}
   </div>
 }

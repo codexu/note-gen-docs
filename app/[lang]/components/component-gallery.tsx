@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import {
   CalendarDays,
+  ChevronDown,
   Cloud,
   Code2,
   FilePlus,
@@ -14,7 +15,6 @@ import {
   PanelRight,
   Search,
   Settings,
-  Sparkles,
   Sun,
   SunMoon,
 } from "lucide-react"
@@ -22,6 +22,12 @@ import {
 import {
   NoteGenDesktopReplica,
   NoteGenAgentPanel,
+  NoteGenAudioSettings,
+  NoteGenWikiWorkspace,
+  NoteGenConversationHistory,
+  NoteGenConversationSchedule,
+  NoteGenDiskReload,
+  NoteGenMcpHost,
   NoteGenAgentComposer,
   NoteGenChatFeatureScene,
   NoteGenChatResponseScene,
@@ -104,7 +110,6 @@ import {
   type NoteGenWorkspace,
 } from "@/components/notegen"
 import { AiHubMixLink } from "@/components/notegen/aihubmix-link"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -139,6 +144,7 @@ export function NoteGenComponentGallery({ lang }: { lang: NoteGenReplicaLanguage
 
   const navigation = [
     ["desktop", text("完整应用", "Desktop app")],
+    ["recent", text("近期更新", "Recent updates")],
     ["chrome", text("窗口与工具栏", "Chrome and toolbars")],
     ["workspaces", text("核心工作区", "Core workspaces")],
     ["release-details", text("编辑与截图细节", "Editor and screenshot details")],
@@ -152,23 +158,9 @@ export function NoteGenComponentGallery({ lang }: { lang: NoteGenReplicaLanguage
     <main className="min-h-screen bg-muted/20 text-foreground">
       <header className="border-b bg-background">
         <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
-          <div className="flex max-w-4xl flex-col gap-5">
-            <Badge variant="outline" className="w-fit">
-              <Sparkles data-icon="inline-start" />
-              NoteGen Replica Kit
-            </Badge>
-            <div className="flex flex-col gap-3">
-              <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-6xl">
-                {text("用组件，而不是截图，展示 NoteGen。", "Show NoteGen with components, not screenshots.")}
-              </h1>
-              <p className="max-w-3xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
-                {text(
-                  "这套代码原生组件复刻 NoteGen 的窗口框架、菜单、工具栏、工作区和设置页面。每个层级都能独立使用，也能任意组合成文档插图和官网场景。",
-                  "These code-native components reproduce NoteGen window chrome, menus, toolbars, workspaces, and settings. Use each layer independently or compose complete documentation and marketing scenes."
-                )}
-              </p>
-            </div>
-          </div>
+          <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-6xl">
+            {text("NoteGen 组件画廊", "NoteGen component gallery")}
+          </h1>
 
           <nav className="flex flex-wrap gap-2" aria-label={text("页面目录", "Page sections")}>
             {navigation.map(([href, label]) => (
@@ -185,15 +177,42 @@ export function NoteGenComponentGallery({ lang }: { lang: NoteGenReplicaLanguage
           id="desktop"
           eyebrow="01 · NoteGenDesktopReplica"
           title={text("完整桌面应用", "Complete desktop app")}
-          description={text(
-            "点击齿轮打开或关闭设置，切换左侧写作、记录和画布。标题栏支持面板显隐和置顶状态演示；底部左侧指示器展示同步状态。",
-            "Open or close settings, switch between writing, records, and canvas, and try panel visibility and pinning in the title bar. The bottom-left indicator shows sync status."
-          )}
         >
           <div className="mx-auto w-full max-w-6xl">
             <DesktopScaledPreview baseWidth={1152}>
               <NoteGenDesktopReplica lang={lang} autoCycle={false} />
             </DesktopScaledPreview>
+          </div>
+        </GallerySection>
+
+        <GallerySection id="recent" eyebrow="NoteGen 0.41.0" title={text("近期更新", "Recent updates")}>
+          <div className="grid items-start gap-5 lg:grid-cols-2">
+            <ComponentCard title={text("历史对话与归档", "Chat history and archive")}>
+              <NoteGenConversationHistory lang={lang} />
+            </ComponentCard>
+            <ComponentCard title={text("定时任务", "Scheduled tasks")}>
+              <NoteGenConversationSchedule lang={lang} />
+            </ComponentCard>
+            <ComponentCard title={text("语音输入与自动关联", "Voice input and linked content")}>
+              <VoiceExample lang={lang} />
+            </ComponentCard>
+            <ComponentCard title={text("任务管理与执行结果", "Manage tasks and review results")}>
+              <NoteGenConversationSchedule lang={lang} initialState="result" />
+            </ComponentCard>
+            <ComponentCard desktopWidth={720} title={text("文件路径与外部更改", "File paths and external edits")}>
+              <NoteGenDiskReload lang={lang} />
+            </ComponentCard>
+            <ComponentCard title={text("MCP 监听范围", "MCP listen address")}>
+              <div className="relative min-h-72" data-notegen-settings-boundary><NoteGenMcpHost lang={lang} /></div>
+            </ComponentCard>
+          </div>
+          <div className="mt-5 grid gap-5">
+            <ComponentCard title={text("语音设置", "Audio settings")} desktopWidth={868}>
+              <div className="rounded-xl border bg-background"><NoteGenAudioSettings lang={lang} /></div>
+            </ComponentCard>
+            <ComponentCard title={text("Wiki 知识图谱与维护队列", "Wiki graph and maintenance queue")}>
+              <div className="h-[590px] overflow-hidden rounded-xl border"><NoteGenWikiWorkspace lang={lang} initialState="issues" /></div>
+            </ComponentCard>
           </div>
         </GallerySection>
 
@@ -325,7 +344,7 @@ export function NoteGenComponentGallery({ lang }: { lang: NoteGenReplicaLanguage
               <ComponentCard desktopWidth={552} title="NoteGenQuestionPanel · multiple" description={text("第二题多选；未选择时完成按钮禁用，选择后显式提交", "Second question with multiple choices; completion requires a selection")}><NoteGenQuestionPanel lang={lang} questions={noteGenQuestionFixture(lang)} defaultAnswers={{ format: [text("简短摘要", "Short summary")] }} questionIndex={1} /></ComponentCard>
               <ComponentCard desktopWidth={552} title="NoteGenQuestionPanel · cancelled" description={text("只读历史：取消、未作答与已选项展示", "Read-only recorded answers, cancellation, and unanswered options")}><NoteGenQuestionPanel lang={lang} questions={noteGenQuestionFixture(lang)} state="cancelled" answers={{ format: [text("简短摘要", "Short summary")] }} /></ComponentCard>
               {(["loading", "disabled", "empty", "no-model"] as const).map(state => <ComponentCard key={state} desktopWidth={760} title={`NoteGenAgentComposer · ${state}`} description={text("条件状态固定样例：加载、技能关闭、空列表或未配置模型", "Fixed conditional loading, disabled Skills, empty list, or missing-model state")}><div className="h-[450px]"><NoteGenReplicaFrame fill><div className="flex h-full flex-col justify-end"><NoteGenAgentComposer lang={lang} menu={state === "no-model" ? "tools" : "skill"} contextState={state === "loading" ? "loading" : state === "disabled" ? "disabled" : "ready"} options={state === "empty" ? [] : undefined} hasModel={state !== "no-model"} loadingRotation={state === "loading" ? 0 : undefined} /></div></NoteGenReplicaFrame></div></ComponentCard>)}
-              <ComponentCard desktopWidth={440} title="NoteGenChatEmpty" description={text("空白对话：淡网格、快速开始与可选最近对话", "Empty conversation with a subtle grid, quick prompts and optional recent conversations")}><div style={{ height: 560 }}><NoteGenChatEmpty lang={lang} recentConversations={[{ title: lang === "en" ? "Help me write a note" : "帮我写一篇笔记", time: lang === "en" ? "1 hour ago" : "1 小时前" }]} /></div></ComponentCard>
+              <ComponentCard desktopWidth={440} title="NoteGenChatEmpty" description={text("空白对话：淡网格、快速开始与可选最近对话", "Empty conversation with a subtle grid, quick prompts and optional recent conversations")}><div style={{ height: 560 }}><NoteGenChatEmpty lang={lang} recentConversations={[{ title: lang === "en" ? "Help me write a note" : "帮我写一篇笔记", preview: text("提纲已整理，可以从用户反馈开始写。", "The outline starts with user feedback."), time: lang === "en" ? "1 hour ago" : "1 小时前" }]} /></div></ComponentCard>
               <ComponentCard desktopWidth={440} title="NoteGenChatExampleReplica · context usage" description={text("固定模拟数字：已确认模型容量、有历史消息，展示真实上下文占用圆环及其提示；点击仅触发演示回调", "Fixed simulated values with confirmed capacity and message history; the context ring exposes a display callback")}><div className="ng-model-settings"><NoteGenChatExampleReplica lang={lang} title={text("周末行程", "Weekend trip")} question={text("周六出发，预算两千，不吃海鲜。", "Leave Saturday, budget 2,000, no seafood.")} answer={text("好的，我会按这些条件安排行程。", "I'll plan the trip with those constraints.")} contextUsage={{ usedTokens: 104960, contextWindow: 128000, usedPercent: 82, tooltipOpen: true }} /></div></ComponentCard>
               <ComponentCard desktopWidth={1360} title="NoteGenKnowledgeSettingsDialog" description={text("知识库检索模型、索引状态和来源设置（固定模拟数据）", "Retrieval models, index status and source controls with fixed demo data")}><div className="ng-skill-workspace" style={{ position: "relative", width: 1360, height: 720 }}><NoteGenKnowledgeSettingsDialog lang={lang} /></div></ComponentCard>
               <ComponentCard desktopWidth={552} title="NoteGenKnowledgeSources" description={text("文章与记录参考来源、原文展开与入口", "Referenced articles and records with original content")}><div className="ng-skill-workspace" style={{ width: "100%", height: "auto", padding: 16 }}><NoteGenKnowledgeSources lang={lang} expanded sources={[{ type: "article", title: text("发布会议.md", "Release meeting.md"), content: text("原定 10 月 12 日发布。", "Originally scheduled for October 12."), expanded: true }, { type: "record", title: text("发布调整", "Release adjustment"), content: text("调整至 10 月 15 日。", "Moved to October 15.") }]} /></div></ComponentCard>
@@ -507,7 +526,6 @@ export function NoteGenComponentGallery({ lang }: { lang: NoteGenReplicaLanguage
       <footer className="border-t bg-background">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-10 text-sm text-muted-foreground sm:px-6 lg:px-8">
           <p className="font-medium text-foreground">@/components/notegen</p>
-          <p>{text("所有示例均由组件实时渲染，没有使用 NoteGen 截图。", "Every example is rendered live from components with no NoteGen screenshots.")}</p>
         </div>
       </footer>
     </main>
@@ -524,7 +542,7 @@ function GallerySection({
   id: string
   eyebrow: string
   title: string
-  description: string
+  description?: string
   children: ReactNode
 }) {
   return (
@@ -532,7 +550,7 @@ function GallerySection({
       <div className="mb-8 flex max-w-3xl flex-col gap-3">
         <p className="font-mono text-xs text-muted-foreground">{eyebrow}</p>
         <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h2>
-        <p className="text-pretty leading-7 text-muted-foreground">{description}</p>
+        {description && <p className="text-pretty leading-7 text-muted-foreground">{description}</p>}
       </div>
       {children}
     </section>
@@ -546,15 +564,22 @@ function ComponentCard({
   desktopWidth,
 }: {
   title: ReactNode
-  description: string
+  description?: string
   children: ReactNode
   desktopWidth?: number
 }) {
   return (
     <Card className="overflow-hidden">
       <CardHeader>
-        <CardTitle className="font-mono text-sm">{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+        {description ? (
+          <details className="group min-w-0">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm font-mono text-sm font-semibold [&::-webkit-details-marker]:hidden">
+              <span className="break-words [overflow-wrap:anywhere]">{title}</span>
+              <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground group-open:rotate-180" />
+            </summary>
+            <CardDescription className="mt-2">{description}</CardDescription>
+          </details>
+        ) : <CardTitle className="font-mono text-sm">{title}</CardTitle>}
       </CardHeader>
       <CardContent>
         {desktopWidth ? <DesktopScaledPreview baseWidth={desktopWidth}>{children}</DesktopScaledPreview> : children}
@@ -610,6 +635,22 @@ function DesktopScaledPreview({
       >
         {children}
       </div>
+    </div>
+  )
+}
+
+function VoiceExample({ lang }: { lang: NoteGenReplicaLanguage }) {
+  const [message, setMessage] = useState("")
+  const en = lang === "en"
+  return (
+    <div data-notegen-replica="frame" className="relative flex h-[26rem] flex-col overflow-hidden rounded-xl border bg-background text-sm">
+      <div className="flex-1 overflow-auto p-4">
+        <p className="ml-auto w-fit max-w-[85%] rounded-xl bg-muted px-3 py-2">{en ? "What goes wrong when returning from a note?" : "从笔记返回时，用户遇到了什么问题？"}</p>
+        <p className="mt-4 leading-6">{en ? "The list jumps back to the top. The reader has to find the eighth result all over again." : "列表跳回了顶部。用户刚看完第 8 条，又要从头翻一遍。"}</p>
+        {message && <p className="mt-4 ml-auto w-fit max-w-[85%] rounded-xl bg-muted px-3 py-2">{message}</p>}
+      </div>
+      <NoteGenAgentComposer lang={lang} initialVoicePhase="recording" onSend={setMessage}
+        openContent={{ id: "interview", kind: "record", label: en ? "User interview" : "用户访谈" }} />
     </div>
   )
 }

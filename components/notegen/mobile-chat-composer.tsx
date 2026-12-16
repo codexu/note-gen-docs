@@ -7,6 +7,7 @@ import { Button } from "./model-settings/ui/button"
 import { Badge } from "./model-settings/ui/badge"
 import { Slider } from "./model-settings/ui/slider"
 import { Switch } from "./model-settings/ui/switch"
+import { NoteGenChatVoiceInput, type NoteGenVoicePhase } from "./chat-voice-replica"
 import { NoteGenTraceSpinner } from "./chat-timeline-replica"
 import { noteGenComposerOptions, noteGenCommandOptions, type NoteGenChatContext, type NoteGenComposerOption, type NoteGenPermissionMode } from "./chat-composer-replica"
 import type { NoteGenReplicaLanguage } from "./types"
@@ -221,6 +222,40 @@ export function NoteGenMobileSendButton({ disabled, className }: { disabled?: bo
   const c = useMobileChat(); const t = labels[c.lang]; const canStop = c.running && !c.text.trim()
   return <Button type="button" variant="secondary" size="icon" className={cn("size-8 rounded-full", className)} aria-label={canStop ? t.stop : t.send} disabled={disabled ?? (!canStop && (!c.hasModel || !c.text.trim()))} onClick={() => { if (canStop) c.onStop?.(); else { c.onSend?.(c.text, c.items); c.setText(""); c.setItems(c.items.filter(item => item.locked)); c.setSheet(null) } }}>{canStop ? <span className="size-3 rounded-sm bg-current" /> : <Send />}</Button>
 }
+export function NoteGenMobileComposerActions({ playback, onVoiceChange, transcript, sendDisabled, pressing }: {
+  playback?: { phase: NoteGenVoicePhase; elapsed: number }
+  onVoiceChange?: (phase: NoteGenVoicePhase) => void
+  transcript?: string
+  sendDisabled?: boolean
+  pressing?: boolean
+}) {
+  const c = useMobileChat()
+  const [localPhase, setPhase] = useState<NoteGenVoicePhase>("idle")
+  const phase = playback?.phase ?? localPhase
+  const active = phase !== "idle"
+  return (
+    <div className="relative flex w-full items-center gap-2 pr-1">
+      <div inert={active} className={cn("flex flex-1 items-center justify-between", active && "invisible")}>
+        <NoteGenMobileComposerLeading />
+        <NoteGenMobilePermissionButton />
+      </div>
+      <NoteGenChatVoiceInput lang={c.lang} phase={phase} elapsed={playback?.elapsed} disabled={!c.hasModel}
+        transcript={transcript}
+        onPhaseChange={next => { setPhase(next); onVoiceChange?.(next) }}
+        onTranscript={(line, send) => {
+          if (send && c.onSend) {
+            c.onSend(c.text + line, c.items)
+            c.setText("")
+            c.setItems(c.items.filter(item => item.locked))
+          } else c.setText(c.text + line)
+        }} />
+      <div inert={active} className={active ? "invisible" : undefined}>
+        <NoteGenMobileSendButton disabled={sendDisabled} className={cn("transition-transform", pressing && "scale-90")} />
+      </div>
+    </div>
+  )
+}
+
 export function NoteGenMobileContextStrip() {
   const c = useMobileChat()
   if (!c.items.length) return null

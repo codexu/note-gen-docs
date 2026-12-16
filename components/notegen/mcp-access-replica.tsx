@@ -1,5 +1,7 @@
 "use client"
 
+import { useState } from "react"
+import { NoteGenMcpHost } from "./mcp-host-replica"
 import { Cable, Copy, KeyRound, Network, Puzzle, X } from "lucide-react"
 import { NoteGenSettingsShell, NoteGenSettingsSidebar } from "@/components/notegen/settings-replica"
 import { skillsSettingsCss } from "@/components/notegen/skills-settings-replica"
@@ -19,13 +21,16 @@ export function NoteGenMcpAccessSettings({ lang = "cn", state = "running", port 
 }) {
   const en = lang === "en"
   const running = state === "running" || state === "config"
-  const config = JSON.stringify({ name: "notegen", transport: "streamable-http", url: `http://127.0.0.1:${port}/mcp`, headers: { Authorization: `Bearer ${demoToken}` } }, null, 2)
+  const [host, setHost] = useState("127.0.0.1")
+  const address = host === "0.0.0.0" ? "127.0.0.1" : host === "::" ? "[::1]" : host.includes(":") ? "[" + host + "]" : host
+  const config = JSON.stringify({ name: "notegen", transport: "streamable-http", url: `http://${address}:${port}/mcp`, headers: { Authorization: `Bearer ${demoToken}` } }, null, 2)
   return <div className="ng-mcp-access ng-settings-scroll"><style>{mcpAccessCss}</style>
     <header><h2><Puzzle size={24} />MCP</h2><p>{en ? "Connect external tools via Model Context Protocol, or let local AI access NoteGen." : "通过 Model Context Protocol 连接外部工具，或让本机 AI 访问 NoteGen。"}</p></header>
     <div className="ng-mcp-tabs"><span>{en ? "External MCP services" : "外部 MCP 服务"}</span><strong>{en ? "Access NoteGen" : "访问 NoteGen"}</strong></div>
-    <section><div className="ng-mcp-section-heading"><div><h3>{en ? "Let AI access NoteGen" : "让 AI 访问 NoteGen"}</h3><p>{en ? "Allow other local AI tools to access the current workspace through MCP." : "允许其他本机 AI 工具通过 MCP 访问当前工作区。"}</p></div><button data-mcp-action="copy" onClick={onConnect}><Copy size={16} />{running ? (en ? "Copy connection config" : "复制连接配置") : (en ? "Connect" : "开启并复制配置")}</button></div>
+    <section><div className="ng-mcp-section-heading"><div><h3>{en ? "Let AI access NoteGen" : "让 AI 访问 NoteGen"}</h3><p>{en ? "Allow other AI tools to access the current workspace through MCP." : "允许其他 AI 工具通过 MCP 访问当前工作区。"}</p></div><button data-mcp-action="copy" onClick={onConnect}><Copy size={16} />{running ? (en ? "Copy connection config" : "复制连接配置") : (en ? "Connect" : "开启并复制配置")}</button></div>
     <div className="ng-mcp-row"><Network size={16} /><div><h4>NoteGen MCP Server <b>{state === "error" ? (en ? "Error" : "端口错误") : running ? (en ? "Running" : "运行中") : (en ? "Stopped" : "已停止")}</b></h4><p>{en ? `External AI can manage all Markdown files in the current workspace (${workspace ?? "Default workspace"}); the connection follows workspace switches.` : `外部 AI 可管理当前工作区（${workspace ?? "默认工作区"}）中的全部 Markdown 文件，切换工作区后自动跟随。`}</p></div><button className="ng-mcp-switch" role="switch" aria-label="NoteGen MCP Server" aria-checked={running} data-enabled={running} data-mcp-action="toggle" onClick={onToggle}><i /></button></div>
-    <div className="ng-mcp-row"><Cable size={16} /><div><h4>{en ? "Server port" : "服务端口"}</h4><p>{en ? "Listens on this machine only. Saving takes effect immediately; existing agents need an updated address." : "仅监听本机，保存后立即生效；已有 Agent 需要更新连接地址。"}</p></div><div className="ng-mcp-port"><span>{port}</span><span>⌃⌄</span><button disabled>{en ? "Save" : "保存"}</button></div></div>
+    <div className="ng-mcp-row"><Cable size={16} /><div><h4>{en ? "Server port" : "服务端口"}</h4><p>{en ? "Changes apply immediately. Update the address in connected agents." : "保存后立即生效，已有 Agent 需要更新连接地址。"}</p></div><div className="ng-mcp-port"><span>{port}</span><span>⌃⌄</span><button disabled>{en ? "Save" : "保存"}</button></div></div>
+    <NoteGenMcpHost lang={lang} onChange={setHost} />
     <div className="ng-mcp-row"><KeyRound size={16} /><div><h4>{en ? "Reset access key" : "重置访问密钥"}</h4><p>{en ? "Use only if the configuration is exposed or all agents must be disconnected." : "仅在配置泄露或需要断开所有 Agent 时使用。"}</p></div><button className="ng-mcp-outline" disabled>{en ? "Reset key" : "重置密钥"}</button></div>
     {state === "error" ? <p role="alert">{en ? "Server could not start. Check the port." : "服务未能启动，请检查端口。"}</p> : null}</section>
     {state === "config" ? <div className="ng-mcp-secret-backdrop"><div className="ng-mcp-secret" role="dialog" aria-label={en ? "Connection configuration" : "连接配置已复制"}><button className="ng-mcp-secret-close" onClick={onClose}><X size={16} /></button><h3>{en ? "Connection configuration" : "连接配置已复制"}</h3><p>{en ? "Keep the access key private." : "可将同一份配置粘贴到多个 Agent，并可随时回到此处再次复制。"}</p><pre>{config}</pre><footer><button className="ng-mcp-outline" onClick={onConnect}><Copy size={14} />{en ? "Copy connection config" : "复制连接配置"}</button><button onClick={onClose}>{en ? "Done" : "完成"}</button></footer></div></div> : null}

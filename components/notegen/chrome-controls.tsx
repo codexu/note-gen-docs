@@ -19,16 +19,25 @@ const captureTools = [
   { id: "todo", icon: CheckSquare, cn: "待办记录", en: "Todo capture" },
 ] satisfies Array<{ id: NoteGenCaptureTool; icon: typeof CopySlash; cn: string; en: string }>
 
-export function NoteGenCaptureToolbar({ lang = "cn", onToolClick, showShortcutHints = false, className }: {
+export function NoteGenCaptureToolbar({ lang = "cn", onToolClick, recordingLabel, showShortcutHints = false, className }: {
   lang?: NoteGenReplicaLanguage
   onToolClick?: (tool: NoteGenCaptureTool) => void
+  recordingLabel?: string
   showShortcutHints?: boolean
   className?: string
 }) {
   return (
-    <div role="toolbar" aria-label={lang === "en" ? "Capture tools" : "记录工具"} className={cn("flex shrink-0 items-center gap-0.5 px-2", className)}>
+    <div role="toolbar" aria-label={lang === "en" ? "Capture tools" : "记录工具"} className={cn("flex shrink-0 items-center px-2", className)}>
       {captureTools.map(({ id, icon, cn: cnLabel, en }, index) => (
-        <span key={id} style={{ position: "relative", display: "flex" }}><NoteGenReplicaIconButton icon={icon} label={lang === "en" ? en : cnLabel} title={lang === "en" ? en : cnLabel} disabled={!onToolClick} onClick={() => onToolClick?.(id)} className="disabled:cursor-default disabled:opacity-100" />{showShortcutHints ? <span aria-hidden="true" style={{ position: "absolute", bottom: 0, left: "50%", transform: "translateX(-50%)", width: 14, height: 14, borderRadius: "50%", background: "var(--color-foreground)", color: "var(--color-background)", fontSize: 10, lineHeight: "14px", textAlign: "center" }}>{index + 1}</span> : null}</span>
+        <span key={id} data-workflow-target={id === "recording" ? "mic" : `capture-${id}`}
+          className={cn("relative flex", id === "recording" && recordingLabel && "rounded-md bg-red-500/10 [&_svg]:text-red-500")}>
+          {id === "recording" && recordingLabel && <>
+            <span className="absolute top-1 right-1 size-2 rounded-full bg-red-500" />
+            <span className="absolute top-full left-1/2 z-50 mt-1 -translate-x-1/2 rounded-md bg-primary px-3 py-1.5 text-xs whitespace-nowrap text-primary-foreground shadow">
+              {recordingLabel}
+            </span>
+          </>}
+          <NoteGenReplicaIconButton icon={icon} label={lang === "en" ? en : cnLabel} title={lang === "en" ? en : cnLabel} disabled={!onToolClick} onClick={() => onToolClick?.(id)} className="disabled:cursor-default disabled:opacity-100" />{showShortcutHints ? <span aria-hidden="true" style={{ position: "absolute", bottom: 0, left: "50%", transform: "translateX(-50%)", width: 14, height: 14, borderRadius: "50%", background: "var(--color-foreground)", color: "var(--color-background)", fontSize: 10, lineHeight: "14px", textAlign: "center" }}>{index + 1}</span> : null}</span>
       ))}
     </div>
   )

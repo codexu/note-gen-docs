@@ -1,8 +1,9 @@
 "use client"
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react"
-import { AtSign, Bot, Brain, Check, ListTree, WandSparkles, Languages, Search, FilePlus2, Package, ChevronRight, Clipboard, Eye, File, FileText, Folder, Image, LockKeyhole, Palette, Plug, Plus, Send, ShieldCheck, ShieldQuestion, Sparkles, Square, ToolCase, X, type LucideIcon } from "lucide-react"
+import { Link2, AtSign, Bot, Brain, Check, ListTree, WandSparkles, Languages, Search, FilePlus2, Package, ChevronRight, Clipboard, Eye, File, FileText, Folder, Image, LockKeyhole, Palette, Plug, Plus, Send, ShieldCheck, ShieldQuestion, Sparkles, Square, ToolCase, X, type LucideIcon } from "lucide-react"
 import { Button } from "./model-settings/ui/button"
+import { NoteGenChatVoiceInput, type NoteGenVoicePhase } from "./chat-voice-replica"
 import { Textarea } from "./model-settings/ui/textarea"
 import { Slider } from "./model-settings/ui/slider"
 import { Switch } from "./model-settings/ui/switch"
@@ -42,6 +43,10 @@ export type NoteGenComposerProps = {
   hasModel?: boolean
   reasoningSupported?: boolean
   reasoningEfforts?: string[]
+  openContent?: NoteGenChatContext
+  initialVoicePhase?: NoteGenVoicePhase
+  voicePlayback?: { phase: NoteGenVoicePhase; elapsed: number }
+  voiceTranscript?: string
   clipboardEnabled?: boolean
   permission?: NoteGenPermissionMode
   onPermissionChange?: (mode: NoteGenPermissionMode) => void
@@ -50,6 +55,8 @@ export type NoteGenComposerProps = {
   onSend?: (value: string, contexts: NoteGenChatContext[]) => void
   onStop?: () => void
   onAttachmentAction?: (kind: "image" | "file" | "folder") => void
+  onAutoTitleChange?: (value: boolean) => void
+  onAutoLinkChange?: (value: boolean) => void
   onToolChange?: (tool: "model" | "prompt" | "reasoning" | "mcp" | "clipboard", value: string | string[] | boolean) => void
   contextUsage?: ReactNode
   className?: string
@@ -101,7 +108,7 @@ function ToolRow({ icon: Icon, title, description, value, onClick, disabled, act
 }
 
 /** Shared desktop composer. Every attachment and tool choice is a fixed local fixture. */
-export function NoteGenAgentComposer({ lang = "cn", value, defaultValue = "", onValueChange, contexts, defaultContexts = [], onContextsChange, options, contextState = "ready", onManageSkills, loadingRotation, menu: controlledMenu, onMenuChange, toolPage: controlledToolPage, onToolPageChange, modelLabel, modelOptions = ["GPT-5", "Claude Sonnet 4.5", "DeepSeek V3.1"], promptOptions, mcpOptions = [{ id: "files", label: "Filesystem", enabled: true }, { id: "search", label: "Search" }], hasModel = true, reasoningSupported = true, reasoningEfforts = ["none", "minimal", "low", "medium", "high", "xhigh", "max"], clipboardEnabled, permission, onPermissionChange, running = false, waiting, onSend, onStop, onAttachmentAction, onToolChange, contextUsage, className, inputTarget, sendTarget, menuPosition, toolPosition }: NoteGenComposerProps) {
+export function NoteGenAgentComposer({ lang = "cn", value, defaultValue = "", onValueChange, contexts, defaultContexts = [], onContextsChange, options, contextState = "ready", onManageSkills, loadingRotation, menu: controlledMenu, onMenuChange, toolPage: controlledToolPage, onToolPageChange, modelLabel, modelOptions = ["GPT-5", "Claude Sonnet 4.5", "DeepSeek V3.1"], promptOptions, mcpOptions = [{ id: "files", label: "Filesystem", enabled: true }, { id: "search", label: "Search" }], hasModel = true, reasoningSupported = true, reasoningEfforts = ["none", "minimal", "low", "medium", "high", "xhigh", "max"], clipboardEnabled, openContent, initialVoicePhase = "idle", voicePlayback, voiceTranscript, onAutoTitleChange, onAutoLinkChange, permission, onPermissionChange, running = false, waiting, onSend, onStop, onAttachmentAction, onToolChange, contextUsage, className, inputTarget, sendTarget, menuPosition, toolPosition }: NoteGenComposerProps) {
   const en = lang === "en"
   const owner = useId()
   const root = useRef<HTMLDivElement>(null)
@@ -125,19 +132,31 @@ export function NoteGenAgentComposer({ lang = "cn", value, defaultValue = "", on
   const [prompt, setPrompt] = useState(en ? "Default prompt" : "默认提示词")
   const [reasoning, setReasoning] = useState("default")
   const [selectedMcp, setSelectedMcp] = useState(mcpOptions.filter(option => option.enabled).map(option => option.id))
+  const [autoTitle, setAutoTitle] = useState(true)
+  const [autoLink, setAutoLink] = useState(true)
+  const [localVoice, setVoice] = useState(initialVoicePhase)
+  const voice = voicePlayback?.phase ?? localVoice
+  const voiceActive = voice !== "idle"
   const [localClipboard, setClipboard] = useState(true)
   const clipboard = clipboardEnabled ?? localClipboard
   const [localPermission, setLocalPermission] = useState<NoteGenPermissionMode>("ask")
   const currentMenu = controlledMenu === undefined ? localMenu : controlledMenu
   const toolPage = controlledToolPage === undefined ? localToolPage : controlledToolPage
   const text = value ?? localValue
-  const selected = contexts ?? localContexts
+  const manual = contexts ?? localContexts
+  const linked = autoLink && openContent && !manual.some(item => item.id === openContent.id) ? openContent : undefined
+  const selected = linked ? [linked, ...manual] : manual
   const hasInput = Boolean(text.trim() || selected.some(context => context.kind === "image" || context.id.startsWith("attachment:")))
   const showStop = running && !hasInput
   const mode = permission ?? localPermission
   const PermissionIcon = permissionIcons[mode]
   const setText = (next: string) => { if (value === undefined) setLocalValue(next); onValueChange?.(next) }
-  const setContexts = (next: NoteGenChatContext[]) => { if (contexts === undefined) setLocalContexts(next); onContextsChange?.(next) }
+  const setContexts = (next: NoteGenChatContext[]) => {
+    if (linked && !next.includes(linked)) { setAutoLink(false); onAutoLinkChange?.(false) }
+    const explicit = next.filter(item => item !== linked)
+    if (contexts === undefined) setLocalContexts(explicit)
+    onContextsChange?.(explicit)
+  }
   const setPage = (next: "model" | "prompt" | "mcp" | null) => { if (controlledToolPage === undefined) setLocalToolPage(next); onToolPageChange?.(next) }
   const setMenu = (next: NoteGenComposerMenu) => { if (controlledMenu === undefined) setLocalMenu(next); onMenuChange?.(next); setPage(null); setQuery(""); setSelection(0); if (next === null) token.current = null }
   const effortOptions = ["default", ...reasoningEfforts]
@@ -174,7 +193,13 @@ export function NoteGenAgentComposer({ lang = "cn", value, defaultValue = "", on
     input.current?.focus()
   }
   const attach = (kind: "image" | "file" | "folder") => { const fixture = { id: `attachment:${kind}`, kind, label: kind === "image" ? "reference.png" : kind === "file" ? "brief.pdf" : (en ? "Research" : "参考资料") }; if (!selected.some(context => context.id === fixture.id)) setContexts([...selected, fixture]); onAttachmentAction?.(kind); setMenu(null) }
-  const send = () => { if (!hasModel || !hasInput) return; onSend?.(text, selected); setText(""); setContexts(selected.filter(context => context.locked)); setMenu(null) }
+  const submit = (message: string) => {
+    onSend?.(message, selected)
+    setText("")
+    setContexts(selected.filter(context => context.locked || context === linked))
+    setMenu(null)
+  }
+  const send = () => { if (hasModel && hasInput && !voiceActive) submit(text) }
   useEffect(() => {
     if (!currentMenu) return
     const outside = (event: PointerEvent) => { const target = event.target; if (!(target instanceof Element) || root.current?.contains(target) || target.closest(`[data-chat-owner="${CSS.escape(owner)}"]`)) return; setMenu(null) }
@@ -195,9 +220,9 @@ export function NoteGenAgentComposer({ lang = "cn", value, defaultValue = "", on
   const groupLabel = (label: string) => <p className="px-2 py-1.5 text-xs font-medium text-muted-foreground">{label}</p>
   return <div ref={root} data-notegen-chat-boundary data-notegen-replica="composer" className={cn("ng-chat-surface relative w-full p-1 text-sm", className)}>
     <style>{noteGenChatCss}</style>
-    <div className="flex w-full flex-col gap-1 rounded-xl border bg-background p-1">
+    <div className={cn("flex w-full flex-col gap-1 rounded-xl border bg-background p-1", voiceActive && "rounded-[1.35rem] border-border/70 p-2 shadow-sm")}>
       {selected.length > 0 && <div className="flex gap-1 overflow-x-auto p-1" aria-label={en ? "Message context" : "消息上下文"}>{selected.map(context => { const Icon = contextIcons[context.kind]; return <Badge key={context.id} variant="secondary" className="h-7 max-w-40 shrink-0 gap-1 rounded-lg pl-2 pr-0.5 font-normal"><button type="button" onClick={() => setContexts(selected.map(item => item.id === context.id ? { ...item, locked: !item.locked } : item))} aria-label={en ? `Toggle lock: ${context.label}` : `切换引用锁定：${context.label}`} aria-pressed={context.locked} className="shrink-0">{context.locked ? <LockKeyhole className="size-3.5" /> : <Icon className="size-3.5" />}</button><span className="truncate" title={context.label}>{context.label}</span><Button type="button" variant="ghost" size="icon-xs" aria-label={en ? `Remove ${context.label}` : `移除${context.label}`} onClick={() => setContexts(selected.filter(item => item.id !== context.id))}><X /></Button></Badge> })}</div>}
-      <Textarea ref={input} data-skill-input={inputTarget} value={text} readOnly={value !== undefined && !onValueChange} disabled={!hasModel} rows={1} aria-label={en ? "Message" : "消息"} placeholder={waiting === "approval" ? (en ? "Add requirements or change the request…" : "补充要求或调整本次操作…") : running ? (en ? "Add a follow-up instruction…" : "补充后续要求…") : (en ? "Ask a question or organize records into an article…" : "你可以提问或将记录整理为文章...")} className="min-h-9 max-h-60 resize-none border-none p-2 shadow-none focus-visible:ring-0" onChange={event => {
+      <Textarea ref={input} data-skill-input={inputTarget} value={text} readOnly={voiceActive || (value !== undefined && !onValueChange)} disabled={!hasModel} rows={1} aria-label={en ? "Message" : "消息"} placeholder={waiting === "approval" ? (en ? "Add requirements or change the request…" : "补充要求或调整本次操作…") : running ? (en ? "Add a follow-up instruction…" : "补充后续要求…") : (en ? "Ask a question or organize records into an article…" : "你可以提问或将记录整理为文章...")} className="min-h-9 max-h-60 resize-none border-none p-2 shadow-none focus-visible:ring-0" onChange={event => {
         const next = event.target.value
         const cursor = event.target.selectionStart
         setText(next)
@@ -211,13 +236,45 @@ export function NoteGenAgentComposer({ lang = "cn", value, defaultValue = "", on
         if ((currentMenu === "resource" || currentMenu === "skill" || currentMenu === "command") && ["ArrowDown", "ArrowUp", "Enter"].includes(event.key)) { event.preventDefault(); if (event.key === "Enter") { if (available[selection]) choose(available[selection]) } else setSelection(index => available.length ? (index + (event.key === "ArrowDown" ? 1 : -1) + available.length) % available.length : 0); return }
         if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send() }
       }} />
-      <div className="flex w-full items-center justify-between"><div className="flex min-w-0 flex-1 items-center gap-1"><Button type="button" ref={addAnchor} variant="ghost" size="icon" disabled={!hasModel} aria-label={en ? "Add" : "添加"} aria-expanded={currentMenu === "add"} onClick={() => setMenu(currentMenu === "add" ? null : "add")}><Plus /></Button><Button type="button" ref={toolsAnchor} variant="ghost" size="icon" aria-label={en ? "Tools" : "工具"} aria-expanded={currentMenu === "tools"} onClick={() => setMenu(currentMenu === "tools" ? null : "tools")}><ToolCase /></Button></div><div className="flex shrink-0 items-center gap-2 pr-1">{contextUsage}<Button type="button" ref={permissionAnchor} variant="ghost" size="sm" className="h-8" disabled={running} aria-label={en ? "Agent permission mode" : "Agent 权限模式"} aria-expanded={currentMenu === "permission"} onClick={() => setMenu(currentMenu === "permission" ? null : "permission")}><PermissionIcon data-icon="inline-start" /><span>{modes[mode][0]}</span></Button><Button type="button" size="sm" variant={showStop ? "destructive" : "default"} data-skill-action={sendTarget} data-empty={!hasInput} data-sending={showStop} aria-label={showStop ? (en ? "Stop" : "停止") : running ? (en ? "Add follow-up instruction" : "追加后续要求") : (en ? "Send" : "发送")} disabled={!showStop && (!hasModel || !hasInput)} onClick={showStop ? onStop : send}>{showStop ? <Square fill="currentColor" /> : <Send />}</Button></div></div>
+      <div className="relative flex w-full items-center justify-between gap-2 pr-1">
+        <div inert={voiceActive} className={cn("flex min-w-0 flex-1 items-center gap-1", voiceActive && "invisible")}><Button type="button" ref={addAnchor} variant="ghost" size="icon" disabled={!hasModel} aria-label={en ? "Add" : "添加"} aria-expanded={currentMenu === "add"} onClick={() => setMenu(currentMenu === "add" ? null : "add")}><Plus /></Button><Button type="button" ref={toolsAnchor} variant="ghost" size="icon" aria-label={en ? "Tools" : "工具"} aria-expanded={currentMenu === "tools"} onClick={() => setMenu(currentMenu === "tools" ? null : "tools")}><ToolCase /></Button></div>
+        <div inert={voiceActive} className={cn("flex shrink-0 items-center gap-2", voiceActive && "invisible")}>
+          <Button type="button" ref={permissionAnchor} variant="ghost" size="sm" className="h-8" disabled={running} aria-label={en ? "Agent permission mode" : "Agent 权限模式"} aria-expanded={currentMenu === "permission"} onClick={() => setMenu(currentMenu === "permission" ? null : "permission")}><PermissionIcon data-icon="inline-start" /><span>{modes[mode][0]}</span></Button>
+          {contextUsage}
+        </div>
+        <NoteGenChatVoiceInput lang={lang} phase={voice} elapsed={voicePlayback?.elapsed} disabled={!hasModel} transcript={voiceTranscript}
+          onPhaseChange={phase => { setMenu(null); setVoice(phase) }}
+          onTranscript={(line, sendImmediately) => {
+            const message = text + line
+            if (sendImmediately && onSend) submit(message)
+            else setText(message)
+          }} />
+        <Button type="button" className={voiceActive ? "invisible" : undefined} size="sm" variant={showStop ? "destructive" : "default"} data-skill-action={sendTarget} data-empty={!hasInput} data-sending={showStop} aria-label={showStop ? (en ? "Stop" : "停止") : running ? (en ? "Add follow-up instruction" : "追加后续要求") : (en ? "Send" : "发送")} disabled={!showStop && (!hasModel || !hasInput)} onClick={showStop ? onStop : send}>{showStop ? <Square fill="currentColor" /> : <Send />}</Button>
+      </div>
     </div>
     {currentMenu && <NoteGenChatPopover staticPosition={menuPosition} maxHeight={currentMenu === "resource" || currentMenu === "skill" || currentMenu === "command" ? 352 : 448} anchor={currentMenu === "resource" || currentMenu === "skill" || currentMenu === "command" ? root : currentMenu === "tools" ? toolsAnchor : currentMenu === "permission" ? permissionAnchor : addAnchor} matchAnchorWidth={currentMenu === "resource" || currentMenu === "skill" || currentMenu === "command"} owner={owner} width={currentMenu === "add" ? 288 : currentMenu === "permission" ? 480 : 320} label={en ? "Composer menu" : "输入菜单"}>
       <div ref={menuList} onKeyDown={event => { if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return; const buttons = [...(menuList.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])]; const index = buttons.indexOf(document.activeElement as HTMLButtonElement); if (!buttons.length) return; event.preventDefault(); buttons[(index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length]?.focus() }}>
       {currentMenu === "add" ? <>{groupLabel(en ? "Local attachments" : "本地附件")}{([{ kind: "image", icon: Image, title: en ? "Image" : "图片", description: en ? "Add an image from photos or local files" : "从相册或本地添加图片" }, { kind: "file", icon: File, title: en ? "File" : "文件", description: en ? "Add local documents and other files" : "添加本地文档与其他文件" }, { kind: "folder", icon: Folder, title: en ? "Folder" : "文件夹", description: en ? "Add a folder and its files" : "添加文件夹及其中的文件" }] as const).map(action => <ToolRow key={action.kind} chevron={false} {...action} onClick={() => attach(action.kind)} />)}<Separator className="my-1.5" />{groupLabel(en ? "Workspace and skills" : "工作区与技能")}<ToolRow icon={AtSign} title={en ? "Reference notes and records" : "引用笔记与记录"} description={en ? "Search notes, records, and canvases" : "搜索工作区中的笔记、记录和画布"} shortcut="@" chevron={false} onClick={() => { openContext("resource") }} /><ToolRow icon={Sparkles} title={en ? "Use a skill" : "使用技能"} description={en ? "Choose a Skill for this message" : "为这次消息选择一个 Skill"} shortcut="/" chevron={false} onClick={() => { openContext("skill") }} /></> : null}
       {currentMenu === "resource" || currentMenu === "skill" || currentMenu === "command" ? <div role="listbox" aria-label={currentMenu === "skill" ? (en ? "Skills" : "技能") : currentMenu === "command" ? (en ? "Quick commands" : "快捷指令") : (en ? "Reference notes, records, and canvases" : "引用笔记、记录和画布")} className="flex flex-col gap-0.5">{contextState === "loading" ? <div role="status" className="flex items-center justify-center gap-2 px-2 py-6 text-xs text-muted-foreground"><NoteGenTraceSpinner rotation={loadingRotation} />{en ? "Loading…" : "正在加载..."}</div> : available.map((option, index) => { const Icon = option.kind === "command" ? option.icon ?? Sparkles : contextIcons[option.kind]; const kindLabels = { file: en ? "Notes" : "笔记", folder: en ? "Folders" : "文件夹", record: en ? "Records" : "记录", canvas: en ? "Canvases" : "画布", skill: "Skills", command: en ? "Quick commands" : "快捷指令", image: en ? "Images" : "图片" }; return <div key={option.id}>{index === 0 || available[index - 1].kind !== option.kind ? <p className="px-2 py-1 text-[11px] font-medium text-muted-foreground">{kindLabels[option.kind]}</p> : null}<Button ref={selection === index ? selectedOption : undefined} type="button" role="option" aria-selected={selection === index} variant="ghost" size="sm" className={cn("h-auto min-h-10 w-full justify-start gap-3 rounded-lg px-2 py-2 text-left", selection === index && "bg-muted")} onMouseEnter={() => setSelection(index)} onMouseDown={event => event.preventDefault()} onClick={() => choose(option)}><Icon data-icon="inline-start" /><span className="flex min-w-0 flex-1 flex-col items-start gap-0.5"><span className="w-full truncate text-xs font-medium">{option.label}</span>{option.description && <span className="line-clamp-2 w-full whitespace-normal text-xs font-normal text-muted-foreground">{option.description}</span>}</span></Button></div> })}{contextState !== "loading" && !available.length && <div className="flex flex-col items-center gap-3 px-2 py-6 text-center text-xs text-muted-foreground"><p>{!query && candidates.length ? (en ? "All available items added" : "已添加所有可用项") : currentMenu === "skill" && !candidates.length ? (en ? "No available skills" : "暂无可用技能") : (en ? "No matching results" : "没有匹配结果")}</p>{currentMenu === "skill" && !candidates.length ? <><p>{contextState === "disabled" ? (en ? "Skills are disabled. Enable them in settings." : "Skills 已关闭，可在技能设置中启用。") : (en ? "Install or enable a Skill to select it here." : "安装或启用技能后，即可在这里选择使用。")}</p><Button type="button" variant="outline" size="sm" disabled={!onManageSkills} onClick={() => { setMenu(null); onManageSkills?.() }}>{en ? "Manage skills" : "管理技能"}</Button></> : null}</div>}</div> : null}
-      {currentMenu === "tools" ? <>{groupLabel(en ? "Conversation settings" : "对话设置")}<div><ToolRow anchorRef={modelAnchor} icon={Bot} title={en ? "Model" : "模型"} description={en ? "Choose the model used for replies" : "选择回答所用的模型"} value={modelLabel ?? localModel} onClick={() => setPage(toolPage === "model" ? null : "model")} /><ToolRow anchorRef={promptAnchor} icon={Sparkles} title={en ? "Prompt" : "提示词"} description={en ? "Set the role and response style" : "设置角色与回答方式"} value={prompt} onClick={() => setPage(toolPage === "prompt" ? null : "prompt")} />{hasModel && reasoningSupported && reasoningEfforts.length > 0 ? <FieldGroup className="min-w-0 px-2 py-2.5"><Field className="min-w-0"><div className="flex min-w-0 items-center justify-between gap-3"><Brain className="size-4 shrink-0" /><div className="flex min-w-0 flex-1 flex-col gap-0.5"><FieldLabel id={`${owner}-reasoning-label`}>{en ? "Reasoning effort" : "思考强度"}</FieldLabel><FieldDescription id={`${owner}-reasoning-description`} className="truncate text-xs">{en ? "Adjust the current model's reasoning effort" : "调整当前模型的思考强度"}</FieldDescription></div><output className="shrink-0 text-xs text-muted-foreground" aria-live="polite">{effortLabel(reasoning)}</output></div><div className="min-w-0 pl-7 pr-2"><Slider min={0} max={effortOptions.length - 1} step={1} value={[Math.max(0, effortOptions.indexOf(reasoning))]} aria-labelledby={`${owner}-reasoning-label`} aria-describedby={`${owner}-reasoning-description`} aria-valuetext={effortLabel(reasoning)} onValueChange={([index]) => { const effort = effortOptions[index] ?? "default"; setReasoning(effort); onToolChange?.("reasoning", effort) }} /></div></Field></FieldGroup> : null}<Separator className="my-1.5" />{groupLabel(en ? "Extension tools" : "扩展工具")}<ToolRow anchorRef={mcpAnchor} icon={Plug} title={en ? "MCP services" : "MCP 服务"} description={en ? "Connect external services and tools" : "连接外部服务与工具"} value={selectedMcp.length ? <Badge variant="secondary">{selectedMcp.length}</Badge> : undefined} onClick={() => setPage(toolPage === "mcp" ? null : "mcp")} /><Item size="xs" className="min-h-14 flex-nowrap gap-3 px-2 py-2.5"><ItemMedia variant="icon"><Clipboard /></ItemMedia><ItemContent className="min-w-0 gap-0.5"><ItemTitle><label htmlFor={`${owner}-clipboard`}>{en ? "Clipboard monitoring" : "剪贴板监听"}</label></ItemTitle><ItemDescription id={`${owner}-clipboard-description`}>{en ? "Automatically get clipboard content" : "自动获取剪贴板中的内容"}</ItemDescription></ItemContent><ItemActions className="shrink-0"><Switch id={`${owner}-clipboard`} checked={clipboard} aria-describedby={`${owner}-clipboard-description`} onCheckedChange={next => { if (clipboardEnabled === undefined) setClipboard(next); onToolChange?.("clipboard", next) }} /></ItemActions></Item></div></> : null}
+      {currentMenu === "tools" ? <>{groupLabel(en ? "Conversation settings" : "对话设置")}<div><ToolRow anchorRef={modelAnchor} icon={Bot} title={en ? "Model" : "模型"} description={en ? "Choose the model used for replies" : "选择回答所用的模型"} value={modelLabel ?? localModel} onClick={() => setPage(toolPage === "model" ? null : "model")} /><ToolRow anchorRef={promptAnchor} icon={Sparkles} title={en ? "Prompt" : "提示词"} description={en ? "Set the role and response style" : "设置角色与回答方式"} value={prompt} onClick={() => setPage(toolPage === "prompt" ? null : "prompt")} />{hasModel && reasoningSupported && reasoningEfforts.length > 0 ? <FieldGroup className="min-w-0 px-2 py-2.5"><Field className="min-w-0"><div className="flex min-w-0 items-center justify-between gap-3"><Brain className="size-4 shrink-0" /><div className="flex min-w-0 flex-1 flex-col gap-0.5"><FieldLabel id={`${owner}-reasoning-label`}>{en ? "Reasoning effort" : "思考强度"}</FieldLabel><FieldDescription id={`${owner}-reasoning-description`} className="truncate text-xs">{en ? "Adjust the current model's reasoning effort" : "调整当前模型的思考强度"}</FieldDescription></div><output className="shrink-0 text-xs text-muted-foreground" aria-live="polite">{effortLabel(reasoning)}</output></div><div className="min-w-0 pl-7 pr-2"><Slider min={0} max={effortOptions.length - 1} step={1} value={[Math.max(0, effortOptions.indexOf(reasoning))]} aria-labelledby={`${owner}-reasoning-label`} aria-describedby={`${owner}-reasoning-description`} aria-valuetext={effortLabel(reasoning)} onValueChange={([index]) => { const effort = effortOptions[index] ?? "default"; setReasoning(effort); onToolChange?.("reasoning", effort) }} /></div></Field></FieldGroup> : null}
+        <Item size="xs" className="min-h-14 flex-nowrap gap-3 px-2 py-2.5">
+          <ItemMedia variant="icon"><WandSparkles /></ItemMedia>
+          <ItemContent className="min-w-0 gap-0.5">
+            <ItemTitle><label htmlFor={owner + "-autoTitle"}>{en ? "Auto-generate chat titles" : "AI 自动生成对话标题"}</label></ItemTitle>
+            <ItemDescription>{en ? "Use the first message to generate a title, except in temporary chats." : "新对话会用首条文字消息额外请求一次当前模型。临时会话除外。"}</ItemDescription>
+          </ItemContent>
+          <ItemActions><Switch id={owner + "-autoTitle"} checked={autoTitle} onCheckedChange={value => { setAutoTitle(value); onAutoTitleChange?.(value) }} /></ItemActions>
+        </Item>
+        <Separator className="my-1.5" />{groupLabel(en ? "Extension tools" : "扩展工具")}<ToolRow anchorRef={mcpAnchor} icon={Plug} title={en ? "MCP services" : "MCP 服务"} description={en ? "Connect external services and tools" : "连接外部服务与工具"} value={selectedMcp.length ? <Badge variant="secondary">{selectedMcp.length}</Badge> : undefined} onClick={() => setPage(toolPage === "mcp" ? null : "mcp")} />
+        <Item size="xs" className="min-h-14 flex-nowrap gap-3 px-2 py-2.5">
+          <ItemMedia variant="icon"><Link2 /></ItemMedia>
+          <ItemContent className="min-w-0 gap-0.5">
+            <ItemTitle><label htmlFor={owner + "-autoLink"}>{en ? "Auto-link open content" : "自动关联当前内容"}</label></ItemTitle>
+            <ItemDescription>{en ? "Include the current note, record, canvas, or web page." : "将当前笔记、记录、画布或网页加入对话上下文"}</ItemDescription>
+          </ItemContent>
+          <ItemActions><Switch id={owner + "-autoLink"} checked={autoLink} onCheckedChange={value => { setAutoLink(value); onAutoLinkChange?.(value) }} /></ItemActions>
+        </Item>
+        <Item size="xs" className="min-h-14 flex-nowrap gap-3 px-2 py-2.5"><ItemMedia variant="icon"><Clipboard /></ItemMedia><ItemContent className="min-w-0 gap-0.5"><ItemTitle><label htmlFor={`${owner}-clipboard`}>{en ? "Clipboard monitoring" : "剪贴板监听"}</label></ItemTitle><ItemDescription id={`${owner}-clipboard-description`}>{en ? "Automatically get clipboard content" : "自动获取剪贴板中的内容"}</ItemDescription></ItemContent><ItemActions className="shrink-0"><Switch id={`${owner}-clipboard`} checked={clipboard} aria-describedby={`${owner}-clipboard-description`} onCheckedChange={next => { if (clipboardEnabled === undefined) setClipboard(next); onToolChange?.("clipboard", next) }} /></ItemActions></Item></div></> : null}
       {currentMenu === "permission" ? (["read-only", "ask", "auto-edit"] as const).map(option => <ToolRow key={option} chevron={false} icon={permissionIcons[option]} title={modes[option][0]} description={modes[option][1]} value={mode === option ? <Check className="size-4" /> : undefined} onClick={() => { if (permission === undefined) setLocalPermission(option); onPermissionChange?.(option); setMenu(null) }} />) : null}
       </div>
     </NoteGenChatPopover>}

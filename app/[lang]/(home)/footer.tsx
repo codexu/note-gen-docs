@@ -6,7 +6,7 @@ export default function HomeFooter({ lang }: { lang: "cn" | "en" }) {
 
   return (
     <footer className="border-t">
-      <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className="home-bounds home-rails home-inset mx-auto flex max-w-7xl flex-col gap-5 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex items-center gap-2 font-medium text-foreground">
           <Image
             src="https://s2.loli.net/2025/08/05/IceAMqnBJytp2wE.png"

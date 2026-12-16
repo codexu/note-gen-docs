@@ -1,14 +1,22 @@
 "use client"
 
+import { NoteGenReplicaDialog } from "@/components/notegen/replica-dialog"
+import { Button } from "@/components/notegen/model-settings/ui/button"
+import { NoteGenWikiWorkspace } from "@/components/notegen/wiki-replica"
+import { cues, typedText, useWorkflowTime, voiceDraft } from "./workflow-playback"
+import { NoteGenAudioWaveform, NoteGenRecordItem, recordBadgeTone } from "@/components/notegen/record-replica"
+import { NoteGenCanvasToolbar, NoteGenCanvasSidebar } from "@/components/notegen/canvas-replica"
 import { NoteGenEditorTabs, type NoteGenEditorTabsProps } from "@/components/notegen/editor-tabs-replica"
 
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { memo, type ComponentProps, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import {
+  Bot,
   Check,
-  CheckSquare,
   ChevronDown,
   ChevronRight,
+  CircleX,
   Cloud,
+  Clock3,
   Download,
   Database,
   EllipsisVertical,
@@ -20,14 +28,13 @@ import {
   Folder,
   FolderOpen,
   FolderPlus,
-  ImageIcon,
-  ImagePlus,
   Languages,
   Link,
   MessageSquareDashed,
   MessageSquarePlus,
   Mic,
   Palette,
+  LoaderCircle,
   Plus,
   Redo2,
   RefreshCw,
@@ -36,7 +43,6 @@ import {
   Send,
   ShieldQuestion,
   Sparkles,
-  SquarePen,
   Tag,
   Tags,
   ToolCase,
@@ -47,6 +53,7 @@ import {
   X,
 } from "lucide-react"
 
+import { NoteGenChatEmpty } from "@/components/notegen/chat-empty-replica"
 import { NoteGenAgentPanel } from "@/components/notegen/agent-replica"
 import type { NoteGenComposerProps } from "@/components/notegen/chat-composer-replica"
 import type { NoteGenTimelineProps, NoteGenTraceEvent } from "@/components/notegen/chat-timeline-replica"
@@ -54,7 +61,7 @@ import type { NoteGenMessageActionsProps } from "@/components/notegen/message-ac
 import type { NoteGenChatResponseProps } from "@/components/notegen/chat-response-replica"
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
-import { CanvasThumbnail } from "@/components/home/canvas-thumbnail"
+import { SearchFeedbackPost, SearchFlow, SearchFlowThumbnail, SearchRequirements, useSearchDemo } from "./search-redesign-demo"
 import { NoteGenMainStatusBar, type NoteGenMainStatusBarProps, type NoteGenReplicaPlatform } from "@/components/notegen/app-shell-replica"
 import { NoteGenReplicaFrame, NoteGenReplicaIconButton } from "@/components/notegen/replica-primitives"
 import { createNoteGenTagFixture, NoteGenTagManagementReplica } from "@/components/notegen/tag-management-replica"
@@ -139,24 +146,6 @@ const recordsEn: NoteGenReplicaRecord[] = [
   },
 ]
 
-const recordIcon = {
-  audio: Mic,
-  link: Link,
-  text: Type,
-  image: ImageIcon,
-}
-
-const recordBadgeTone = {
-  录音: "border-rose-300/80 bg-rose-100 text-rose-900 dark:border-rose-900/80 dark:bg-rose-950 dark:text-rose-200",
-  链接: "border-blue-300/80 bg-blue-100 text-blue-900 dark:border-blue-900/80 dark:bg-blue-950 dark:text-blue-200",
-  文本: "border-lime-300/80 bg-lime-100 text-lime-900 dark:border-lime-900/80 dark:bg-lime-950 dark:text-lime-200",
-  图片: "border-fuchsia-300/80 bg-fuchsia-100 text-fuchsia-900 dark:border-fuchsia-900/80 dark:bg-fuchsia-950 dark:text-fuchsia-200",
-  Audio: "border-rose-300/80 bg-rose-100 text-rose-900 dark:border-rose-900/80 dark:bg-rose-950 dark:text-rose-200",
-  Link: "border-blue-300/80 bg-blue-100 text-blue-900 dark:border-blue-900/80 dark:bg-blue-950 dark:text-blue-200",
-  Text: "border-lime-300/80 bg-lime-100 text-lime-900 dark:border-lime-900/80 dark:bg-lime-950 dark:text-lime-200",
-  Image: "border-fuchsia-300/80 bg-fuchsia-100 text-fuchsia-900 dark:border-fuchsia-900/80 dark:bg-fuchsia-950 dark:text-fuchsia-200",
-} satisfies Record<string, string>
-
 function IconButton({
   icon: Icon,
   active = false,
@@ -193,6 +182,66 @@ function panelsForLayout(layout: ReplicaPanelLayout): NoteGenReplicaPanelVisibil
     center: layout === "three" || layout === "two" || layout === "center",
     right: layout === "three" || layout === "right",
   }
+}
+
+function captureIndex(time: number) {
+  if (time < cues.record.textSaved) return 4
+  if (time < cues.record.linkOpen + 180) return 2
+  return time < cues.record.open ? 1 : 0
+}
+
+function WorkflowCaptureDialog({ lang }: { lang: "cn" | "en" }) {
+  const time = useWorkflowTime("record")
+  const demo = useSearchDemo()
+  if (time === null || !demo) return null
+  const { text, textSave, textSaved, link, paste, linkSave, linkSaved } = cues.record
+  const isLink = time >= link + 180 && time < linkSaved
+  if (!isLink && (time < text + 180 || time >= textSaved)) return null
+  const t = (cn: string, en: string) => lang === "en" ? en : cn
+  const value = isLink ? (time >= paste + 180 ? demo.post.url.href : "") : typedText(demo.records[2].content, time, text + 850, textSave - 650)
+  const loading = isLink && time >= linkSave + 150
+  return (
+    <NoteGenReplicaDialog open onClose={() => {}} closeLabel={t("关闭", "Close")}
+      title={isLink ? t("链接记录", "Capture link") : t("记录文本", "Capture text")}
+      description={isLink ? t("输入网页链接，系统将自动爬取页面内容并保存", "Enter a link to fetch and save the page.") : t("记录一段文本，笔记整理时将插入到合适的位置。", "Capture text to include when organizing your notes.")}
+      footer={<>
+        <span className="mr-auto flex items-center gap-2"><span className="size-4 rounded-sm border border-input" />
+          {isLink ? t("自动读取剪贴板链接", "Read clipboard link") : t("自动读取剪贴板文本", "Read clipboard text")}
+        </span>
+        <span className="self-center text-muted-foreground">{isLink ? (loading && t("正在爬取页面内容…", "Fetching page…")) : value.length + t(" 字符", " characters")}</span>
+        <Button data-workflow-target={isLink ? "save-link" : "save-text"} disabled={!value || loading}>
+          {loading ? t("处理中…", "Saving…") : isLink ? t("保存", "Save") : t("记录", "Capture")}
+        </Button>
+      </>}>
+      <div className="grid gap-1.5">
+        <span className="font-medium">{t("保存到", "Save to")}</span>
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 flex-1 items-center justify-between rounded-lg border px-2.5">
+            {demo.project} / {demo.records[isLink ? 1 : 2].type}<ChevronDown className="size-4 text-muted-foreground" />
+          </div>
+          <Button variant="outline">{t("新建标签", "New tag")}</Button>
+        </div>
+      </div>
+      <div data-workflow-target={isLink ? "link-field" : undefined} className={cn(
+        "relative rounded-lg border bg-background px-3 py-2 leading-5",
+        isLink ? "pr-10" : "min-h-52", loading && "opacity-50",
+        (!isLink || time >= paste) && !loading && "border-ring ring-3 ring-ring/30"
+      )}>
+        {isLink && !value ? <span className="text-muted-foreground">https://example.com</span> : value}
+        {!loading && (!isLink || time >= paste) && <span className="border-l border-foreground" />}
+        {isLink && value && !loading && <CircleX className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />}
+      </div>
+    </NoteGenReplicaDialog>
+  )
+}
+
+function DesktopTitleBar(props: ComponentProps<typeof NoteGenWindowTitleBar>) {
+  const time = useWorkflowTime("record")
+  const { start, stop } = cues.record
+  const recording = time !== null && time >= start + 300 && time < stop + 300
+  const seconds = recording ? Math.floor(42 * (time - start - 300) / (stop - start)) : 0
+  const label = props.lang === "en" ? "Recording" : "正在录音"
+  return <NoteGenWindowTitleBar {...props} recordingLabel={recording ? `${label} 00:${String(seconds).padStart(2, "0")}` : undefined} />
 }
 
 export function NoteGenDesktopReplica({
@@ -246,6 +295,7 @@ export function NoteGenDesktopReplica({
   writingUpdate?: ReactNode
   contextUsage?: Omit<NoteGenContextUsageProps, "lang">
 }) {
+  const demo = useSearchDemo()
   const [workspace, setWorkspace] = useState<Workspace>(initialWorkspace)
   const [view, setView] = useState<NoteGenReplicaView>(initialView)
   const [settingsSection, setSettingsSection] = useState(initialSettingsSection)
@@ -269,6 +319,7 @@ export function NoteGenDesktopReplica({
     if (article && heading) article.scrollTo({ top: article.scrollTop + heading.getBoundingClientRect().top - article.getBoundingClientRect().top })
   }
   const outlineProps = { preferences: outlinePreferences, activeHeading, onSelectHeading: selectHeading }
+  const [wiki, setWiki] = useState(false)
   const [pinned, setPinned] = useState(false)
   const [panels, setPanels] = useState<NoteGenReplicaPanelVisibility>(() => panelsForLayout(panelLayout))
   useEffect(() => { setPanels(panelsForLayout(panelLayout)) }, [panelLayout])
@@ -283,7 +334,7 @@ export function NoteGenDesktopReplica({
   }
 
   useEffect(() => {
-    if (!autoCycle) return
+    if (!autoCycle || wiki) return
 
     const timer = window.setTimeout(() => {
       setWorkspace((current) => {
@@ -293,20 +344,26 @@ export function NoteGenDesktopReplica({
     }, 3000)
 
     return () => window.clearTimeout(timer)
-  }, [autoCycle, workspace])
+  }, [autoCycle, workspace, wiki])
 
   return (
     <NoteGenReplicaFrame
       data-testid="notegen-desktop-replica"
+      data-notegen-desktop=""
       fill={fill}
       className="flex flex-col"
     >
       {titleBarMode !== "none" ? (
-        <NoteGenWindowTitleBar
+        <DesktopTitleBar
           lang={lang}
           mode={titleBarMode}
           view={view}
           onViewChange={setView}
+          onOpenWiki={() => {
+            setView("workspace")
+            setPanels(prev => ({ ...prev, center: true }))
+            setWiki(true)
+          }}
           platform={platform}
           maximized={maximized}
           panels={panels}
@@ -324,10 +381,10 @@ export function NoteGenDesktopReplica({
           className={cn(
             "grid min-w-0 origin-top-left",
             visiblePanelCount === 3
-              ? "h-full w-full grid-cols-[26%_44%_30%]"
+              ? "h-full w-full grid-cols-[clamp(20%,320px,36%)_minmax(0,1fr)_clamp(30%,280px,32%)]"
               : visiblePanelCount === 2
                 ? cn("h-full w-full", panels.left && panels.center
-                  ? (simplified ? "grid-cols-[minmax(170px,34%)_minmax(0,1fr)]" : "grid-cols-[30%_70%]")
+                  ? (simplified ? "grid-cols-[clamp(170px,36%,320px)_minmax(0,1fr)]" : "grid-cols-[30%_70%]")
                   : panels.left ? "grid-cols-2" : "grid-cols-[60%_40%]")
                 : "h-[117.647%] w-[117.647%] scale-[0.85] grid-cols-1"
           )}
@@ -336,11 +393,12 @@ export function NoteGenDesktopReplica({
             <WorkspaceSidebar
               lang={lang}
               workspace={workspace}
-              onWorkspaceChange={next => { setOutlineActive(false); setWorkspace(next) }}
+              writingTabs={demo ? editorExample?.tabs : undefined}
+              onWorkspaceChange={next => { setWiki(false); setOutlineActive(false); setWorkspace(next) }}
               showOutline={outlinePreferences.placement === "sidebar"}
               outlineActive={outlineActive}
               onOutlineSelect={() => setOutlineActive(true)}
-              outlineContent={<NoteGenOutlinePanel lang={lang} documentAvailable={workspace === "writing" && panels.center} items={noteGenOutlineFixture(lang)} activeId={activeHeading} onSelect={selectHeading} />}
+              outlineContent={<NoteGenOutlinePanel lang={lang} documentAvailable={workspace === "writing" && panels.center} items={demo?.outline ?? noteGenOutlineFixture(lang)} activeId={activeHeading} onSelect={selectHeading} />}
               simplified={simplified}
               recordItems={recordItems}
               recordGroupLabel={recordGroupLabel}
@@ -348,9 +406,15 @@ export function NoteGenDesktopReplica({
           ) : null}
           {panels.center ? (
             <>
-              {editorExample ? <section className="flex h-full min-h-0 min-w-0 flex-col bg-background"><NoteGenEditorTabs lang={lang} {...editorExample.tabs} /><div className="min-h-0 flex-1 overflow-hidden">{editorExample.content}</div></section> : <>
+              {wiki ? <NoteGenWikiWorkspace lang={lang} onClose={() => setWiki(false)} /> : editorExample ? <section className="flex h-full min-h-0 min-w-0 flex-col bg-background"><NoteGenEditorTabs lang={lang} {...editorExample.tabs} /><div className="min-h-0 flex-1 overflow-hidden">{editorExample.content}</div></section> : <>
               {workspace === "records" ? <RecordDetailReplica lang={lang} simplified={simplified} /> : null}
-              {workspace === "writing" && (lang === "en" ? <MemoizedEnglishEditor simplified={simplified} writingUpdate={writingUpdate} {...outlineProps} /> : <MemoizedEditor simplified={simplified} writingUpdate={writingUpdate} {...outlineProps} />)}
+              {workspace === "writing" && (demo ? (
+                <WritingLayout lang={lang} simplified={simplified} {...outlineProps}>
+                  <div className="px-10 py-6">
+                    <SearchRequirements demo={demo} />
+                  </div>
+                </WritingLayout>
+              ) : lang === "en" ? <MemoizedEnglishEditor simplified={simplified} writingUpdate={writingUpdate} {...outlineProps} /> : <MemoizedEditor simplified={simplified} writingUpdate={writingUpdate} {...outlineProps} />)}
               {workspace === "canvas" ? <CanvasEditorReplica lang={lang} simplified={simplified} /> : null}
               </>}
             </>
@@ -359,6 +423,7 @@ export function NoteGenDesktopReplica({
         </div>}
       </div>
       {!simplified ? <NoteGenMainStatusBar lang={lang} workspace={workspace} showOutlineToggle={outlinePreferences.placement === "editor" && panels.center} outlineOpen={outlinePreferences.enabled} onToggleOutline={() => updateOutline({ ...outlinePreferences, enabled: !outlinePreferences.enabled })} onConfigureSync={() => { setSettingsSection("sync"); setView("settings") }} {...statusBarProps} /> : null}
+      <WorkflowCaptureDialog lang={lang} />
     </NoteGenReplicaFrame>
   )
 }
@@ -368,6 +433,7 @@ type Workspace = NoteGenWorkspace
 function WorkspaceSidebar({
   lang,
   workspace,
+  writingTabs,
   onWorkspaceChange,
   simplified = false,
   recordItems,
@@ -379,6 +445,7 @@ function WorkspaceSidebar({
   onOutlineSelect?: () => void
   outlineContent?: ReactNode
   lang: "cn" | "en"
+  writingTabs?: NoteGenEditorTabsProps
   workspace: Workspace
   onWorkspaceChange: (workspace: Workspace) => void
   simplified?: boolean
@@ -389,10 +456,10 @@ function WorkspaceSidebar({
   return (
     <NoteGenWorkspaceSidebar lang={lang} value={workspace} onValueChange={onWorkspaceChange} showOutline={showOutline} outlineActive={outlineActive} onOutlineSelect={onOutlineSelect} compact={simplified} actions={!simplified ? <WorkspaceActions workspace={workspace} lang={lang} onCreateTag={() => setTagCreateRequest(current => current + 1)} /> : undefined}>
         {showOutline && outlineActive ? outlineContent : <div className="absolute inset-0">
-        <div className={cn("absolute inset-0 transition-opacity duration-150", workspace === "writing" ? "opacity-100" : "pointer-events-none opacity-0")}>
-          <WritingSidebarContent lang={lang} />
+        <div inert={workspace !== "writing"} className={cn("absolute inset-0 transition-opacity duration-150", workspace === "writing" ? "opacity-100" : "pointer-events-none opacity-0")}>
+          <WritingSidebarContent lang={lang} writingTabs={writingTabs} />
         </div>
-        <div className={cn("absolute inset-0 transition-opacity duration-150", workspace === "records" ? "opacity-100" : "pointer-events-none opacity-0")}>
+        <div inert={workspace !== "records"} className={cn("absolute inset-0 transition-opacity duration-150", workspace === "records" ? "opacity-100" : "pointer-events-none opacity-0")}>
           <RecordsSidebarContent
             lang={lang}
             recordItems={recordItems}
@@ -401,7 +468,7 @@ function WorkspaceSidebar({
             simplified={simplified}
           />
         </div>
-        <div className={cn("absolute inset-0 transition-opacity duration-150", workspace === "canvas" ? "opacity-100" : "pointer-events-none opacity-0")}>
+        <div inert={workspace !== "canvas"} className={cn("absolute inset-0 transition-opacity duration-150", workspace === "canvas" ? "opacity-100" : "pointer-events-none opacity-0")}>
           <CanvasSidebarContent lang={lang} />
         </div>
         </div>}
@@ -417,7 +484,7 @@ function WorkspaceActions({ workspace, lang, onCreateTag }: { workspace: Workspa
       : [Filter, Sparkles, EllipsisVertical]
 
   return (
-    <div className="flex shrink-0 items-center gap-0.5">
+    <div className="flex shrink-0 items-center gap-1 [&_svg]:stroke-2 [&>*]:text-foreground">
       {workspace === "records" ? (
         <NoteGenReplicaIconButton icon={NoteGenTagPlusIcon} label={lang === "en" ? "New tag" : "新建标签"} onClick={onCreateTag} />
       ) : null}
@@ -441,8 +508,21 @@ function RecordsSidebarContent({
   createRequest: number
   simplified?: boolean
 }) {
-  const visibleRecords = recordItems ?? (lang === "en" ? recordsEn : records)
+  const demo = useSearchDemo()
+  const time = useWorkflowTime("record")
+  const first = time === null || !demo ? 0 : time < cues.record.textSaved ? 3 : time < cues.record.linkSaved ? 2 : time < cues.record.stop + 300 ? 1 : 0
+  const visibleRecords = useMemo(() => demo ? demo.records.slice(first) : recordItems ?? (lang === "en" ? recordsEn : records), [demo, first, recordItems, lang])
   const fixture = useMemo(() => {
+    if (demo) {
+      const groupPath = demo.project
+      const paths = visibleRecords.map(record => groupPath + "/" + record.type)
+      const tags = [groupPath, ...new Set(paths)]
+      return {
+        groupPath,
+        tags: tags.map(path => ({ path })),
+        memberships: paths.map((path, id) => ({ id, tagPaths: [path] })),
+      }
+    }
     const base = createNoteGenTagFixture(lang, visibleRecords.map((_, index) => index), recordGroupLabel)
     const memberships = base.memberships.map((membership, index) => ({ ...membership, tagPaths: visibleRecords[index].tagPaths?.length ? visibleRecords[index].tagPaths! : membership.tagPaths }))
     const paths = new Set(base.tags.map(tag => tag.path))
@@ -451,17 +531,49 @@ function RecordsSidebarContent({
       paths.add(path); return true
     }).map(path => ({ path }))]
     return { ...base, tags, memberships }
-  }, [lang, visibleRecords, recordGroupLabel])
+  }, [demo, lang, visibleRecords, recordGroupLabel])
 
   return (
     <NoteGenTagManagementReplica key={lang + JSON.stringify(fixture)} lang={lang} initialTags={fixture.tags} initialRecords={fixture.memberships} initialSelectedPath={recordItems?.[0]?.tagPaths?.[0] ?? fixture.groupPath} initialCollapsed={simplified} createRequest={createRequest}>
-      {(filtered) => filtered.map(({ id, tagPaths }, index) => <RecordItem key={id} record={{ ...visibleRecords[id], tagPaths: simplified ? undefined : tagPaths }} active={index === 0} />)}
+      {(filtered) => filtered.map(({ id }, index) => {
+        const record = visibleRecords[id]
+        if (time !== null && first === 0 && index === 0 && time < cues.record.saved) {
+          return (
+            <div key={id} className="flex items-center gap-2 border-b p-3 text-sm text-muted-foreground">
+              <LoaderCircle className="size-4 motion-safe:animate-spin" />
+              {lang === "en" ? "Transcribing recording…" : "正在识别录音…"}
+            </div>
+          )
+        }
+        return (
+          <NoteGenRecordItem
+            key={id} lang={lang} type={record.kind} active={index + first === (time === null ? 0 : captureIndex(time))}
+            title={record.title} excerpt={record.content} time={record.time}
+            duration="00:42" imageCount={record.imageCount}
+          />
+        )
+      })}
     </NoteGenTagManagementReplica>
   )
 }
 
-function WritingSidebarContent({ lang }: { lang: "cn" | "en" }) {
-  const files = lang === "en" ? [
+function WritingSidebarContent({ lang, writingTabs }: { lang: "cn" | "en"; writingTabs?: NoteGenEditorTabsProps }) {
+  const demo = useSearchDemo()
+  const files = demo ? [
+    { label: "00 Inbox", depth: 0, folder: true, open: true },
+    { label: demo.sources[1], depth: 1, folder: false },
+    { label: "01 Projects", depth: 0, folder: true, open: true },
+    { label: demo.project, depth: 1, folder: true, open: true },
+    { label: demo.file, depth: 2, folder: false, active: true },
+    { label: demo.sources[0], depth: 2, folder: false },
+    { label: lang === "en" ? "Feedback log.md" : "反馈汇总.md", depth: 2, folder: false },
+    { label: lang === "en" ? "Usability tests" : "可用性测试", depth: 2, folder: true, open: true },
+    { label: lang === "en" ? "Interview guide.md" : "访谈提纲.md", depth: 3, folder: false },
+    { label: lang === "en" ? "Test cases.md" : "回归用例.md", depth: 3, folder: false },
+    { label: lang === "en" ? "Weekly updates" : "项目周报", depth: 1, folder: true },
+    { label: "02 Areas", depth: 0, folder: true },
+    { label: "03 Resources", depth: 0, folder: true },
+  ] : lang === "en" ? [
     { label: "00 Inbox", depth: 0, folder: true, open: true },
     { label: "Places to Visit.md", depth: 1, folder: false },
     { label: "01 Projects", depth: 0, folder: true, open: true },
@@ -482,123 +594,55 @@ function WritingSidebarContent({ lang }: { lang: "cn" | "en" }) {
   ]
 
   return (
-    <div className="min-h-0 flex-1 overflow-hidden">
-      <div className="p-2">
-        <div className="flex h-7 items-center gap-2 rounded-md border px-2 text-muted-foreground">
+    <div className="h-full min-h-0 overflow-y-auto overscroll-contain text-sm">
+      <div className="sticky top-0 z-10 bg-background/95 p-2">
+        <div className="flex h-7 items-center gap-2 rounded-md border bg-background/55 px-2 text-xs text-muted-foreground">
           <Search className="size-3.5" />
           <span>{lang === "en" ? "Search files" : "搜索文件"}</span>
         </div>
       </div>
-      <div className="flex flex-col gap-0.5 px-2">
-        {files.map((file) => (
-          <div
+      <div className="flex flex-col px-2">
+        {files.map((file) => {
+          const tab = writingTabs?.tabs?.find(item => item.label === file.label)
+          const active = writingTabs ? tab?.id === writingTabs.activeId : file.active
+          const Row = tab ? "button" : "div"
+          return <Row
+            type={tab ? "button" : undefined}
+            aria-pressed={tab ? active : undefined}
+            onClick={tab ? () => writingTabs?.onTabChange?.(tab.id) : undefined}
             key={file.label}
             className={cn(
-              "flex h-7 items-center gap-1.5 rounded-md pr-2",
-              file.active && "bg-accent font-medium"
+              "relative flex h-7 min-w-0 items-center gap-1.5 rounded-md pr-2 transition-colors hover:bg-accent/60",
+              tab && "cursor-pointer",
+              active && "bg-accent font-medium before:absolute before:inset-y-1.5 before:start-0 before:w-0.5 before:rounded-full before:bg-primary"
             )}
-            style={{ paddingLeft: 8 + file.depth * 14 }}
+            style={{ paddingInlineStart: 4 + file.depth * 16 }}
           >
-            <span className="flex size-3 shrink-0 items-center justify-center text-muted-foreground">
+            <span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground/70">
               {file.folder ? (
                 file.open ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />
               ) : null}
             </span>
             {file.folder ? (
-              <Folder className="size-3.5 shrink-0 text-muted-foreground" />
+              file.open ? <FolderOpen className="size-3.5 shrink-0" /> : <Folder className="size-3.5 shrink-0" />
             ) : (
-              <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+              <FileText className="size-3.5 shrink-0" />
             )}
             <span className="truncate">{file.label}</span>
-          </div>
-        ))}
+          </Row>
+        })}
       </div>
     </div>
   )
 }
 
 function CanvasSidebarContent({ lang }: { lang: "cn" | "en" }) {
-  const canvases = lang === "en" ? [
-    ["Weekend Paris Route", "3 nodes · Just now"],
-    ["Seine Walk", "4 nodes · Today"],
-    ["Restaurants and Coffee", "5 nodes · Yesterday"],
-    ["Rainy-day Alternative", "4 nodes · Yesterday"],
-  ] : [
-    ["杭州周末路线", "3 个节点 · 刚刚"],
-    ["西湖散步", "4 个节点 · 今天"],
-    ["餐厅与咖啡", "5 个节点 · 昨天"],
-    ["雨天备选", "4 个节点 · 昨天"],
-  ]
+  const demo = useSearchDemo()
+  const canvases = demo?.canvases ?? (lang === "en"
+    ? ["Weekend Paris Route", "Seine Walk", "Restaurants and Coffee", "Rainy-day Alternative"]
+    : ["杭州周末路线", "西湖散步", "餐厅与咖啡", "雨天备选"])
 
-  return (
-    <div className="min-h-0 flex-1 overflow-hidden p-2">
-      <div className="mb-2 flex h-7 items-center gap-2 rounded-md border px-2 text-muted-foreground">
-        <Search className="size-3.5" />
-        <span>{lang === "en" ? "Search canvases" : "搜索画布"}</span>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        {canvases.map(([name, meta], index) => (
-          <div
-            key={name}
-            className={cn(
-              "min-w-0 overflow-hidden rounded-lg border bg-background",
-              index === 0 && "ring-1 ring-foreground/30"
-            )}
-          >
-            <div className="relative aspect-[4/3] border-b bg-[radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:10px_10px]">
-              <CanvasThumbnail variant={index} />
-            </div>
-            <div className="min-w-0 px-2 py-1.5">
-              <p className="truncate font-medium">{name}</p>
-              <p className="mt-0.5 truncate text-[9px] text-muted-foreground">{meta}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function RecordItem({
-  record,
-  active,
-}: {
-  record: NoteGenReplicaRecord
-  active?: boolean
-}) {
-  const Icon = recordIcon[record.kind]
-
-  return (
-    <div className={cn("border-b border-border/60 px-3 py-2.5", active && "bg-accent")}>
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span
-          className={cn(
-            "inline-flex h-4 items-center gap-1 rounded border px-1.5 text-[9px] font-medium",
-            recordBadgeTone[record.type as keyof typeof recordBadgeTone]
-          )}
-        >
-          <Icon className="size-2.5" />
-          {record.type}
-        </span>
-        <span className="shrink-0 text-[9px] text-muted-foreground">{record.time}</span>
-      </div>
-      <p className="truncate font-medium">{record.title}</p>
-      <p className="mt-1 truncate text-[10px] text-muted-foreground">{record.content}</p>
-      {record.tagPaths?.length ? <div className="mt-1.5 flex flex-wrap gap-1">{record.tagPaths.map(path => <Badge key={path} variant="secondary" title={path}>{path.slice(path.lastIndexOf("/") + 1)}</Badge>)}</div> : null}
-      {record.imageCount ? (
-        <div className="mt-2 grid grid-cols-3 gap-1.5">
-          {Array.from({ length: record.imageCount }, (_, index) => (
-            <div
-              key={index}
-              className="flex h-12 items-center justify-center rounded-md border bg-background"
-            >
-              <ImageIcon className="size-4 text-muted-foreground" />
-            </div>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  )
+  return <NoteGenCanvasSidebar lang={lang} projects={canvases} activeThumbnail={demo ? <SearchFlowThumbnail /> : undefined} />
 }
 
 function SharedEditorTabs({
@@ -610,24 +654,25 @@ function SharedEditorTabs({
   workspace: Workspace
   simplified?: boolean
 }) {
+  const demo = useSearchDemo()
   const isEnglish = lang === "en"
   const tabs = [
     {
       id: "writing",
       kind: "file" as const,
-      label: isEnglish ? "Weekend Itinerary.md" : "周末杭州行程.md",
+      label: demo?.file ?? (isEnglish ? "Weekend Itinerary.md" : "周末杭州行程.md"),
       active: workspace === "writing",
     },
     {
       id: "records",
       kind: "record" as const,
-      label: isEnglish ? "Seine walk" : "西湖边想走慢一点",
+      label: demo?.records[0].title ?? (isEnglish ? "Seine walk" : "西湖边想走慢一点"),
       active: workspace === "records",
     },
     {
       id: "canvas",
       kind: "canvas" as const,
-      label: isEnglish ? "Paris Route" : "杭州周末路线",
+      label: demo?.canvases[0] ?? (isEnglish ? "Paris Route" : "杭州周末路线"),
       active: workspace === "canvas",
     },
   ]
@@ -637,7 +682,64 @@ function SharedEditorTabs({
 }
 
 function RecordDetailReplica({ lang, simplified = false }: { lang: "cn" | "en"; simplified?: boolean }) {
+  const demo = useSearchDemo()
   const isEnglish = lang === "en"
+
+  const time = useWorkflowTime("record")
+  if (demo && time !== null && time < cues.record.open) {
+    const feedback = demo.records[captureIndex(time)]
+    return (
+      <section className="flex min-h-0 min-w-0 flex-col border-r">
+        <NoteGenEditorTabs lang={lang} tabs={[{ id: "feedback", kind: "record", recordType: feedback.type, label: feedback.title }]} activeId="feedback" />
+        {feedback.kind === "link" ? (
+          <SearchFeedbackPost demo={demo} time={time} />
+        ) : (
+          <article className="space-y-4 px-5 py-4 text-sm leading-6">
+            <span className="text-xs text-muted-foreground">{demo.project} · {feedback.time}</span>
+            <h2 className="text-lg font-semibold">{feedback.title}</h2>
+            <p>{feedback.content}</p>
+          </article>
+        )}
+      </section>
+    )
+  }
+  const playing = time !== null && time >= cues.record.play && time < cues.record.pause
+  const position = time === null ? 18 : time < cues.record.seek ? 0
+    : 16 + Math.max(0, (Math.min(time, cues.record.pause) - cues.record.play) / 1000)
+  const note = isEnglish ? "Follow up: keep filters and the last result in view." : "回访时确认，返回后能否接着看第 9 条。"
+
+  if (demo) {
+    return (
+      <section className="flex min-h-0 min-w-0 flex-col border-r">
+        <SharedEditorTabs lang={lang} workspace="records" simplified={simplified} />
+        <header className="flex min-h-12 shrink-0 items-center gap-2 border-b bg-muted/25 px-3 text-xs text-muted-foreground">
+          <Mic className="size-4 shrink-0 text-rose-500" />
+          <span className="truncate">{demo.project}</span>
+          <ChevronRight className="size-3 shrink-0" />
+          <span className="truncate">{isEnglish ? "Interviews" : "用户访谈"}</span>
+          <Clock3 className="ml-auto size-3.5 shrink-0" />
+          {demo.records[0].time}
+        </header>
+        <article className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-sm leading-6 [scrollbar-width:none]">
+          <h2 className="text-lg font-semibold">{demo.records[0].title}</h2>
+          {demo.transcript.map(([speaker, line]) => (
+            <p key={line}>
+              <strong className="mr-2 font-medium text-muted-foreground">{speaker}</strong>
+              {line}
+            </p>
+          ))}
+          <p className="min-h-6">
+            <span data-workflow-target="annotation" className="inline-block h-4 w-px align-middle" />
+            {time === null ? note : typedText(note, time, cues.record.edit + 200, cues.record.typed)}
+            {time !== null && time >= cues.record.edit && time < cues.record.typed + 500 && <span className="border-l-2 border-primary" />}
+          </p>
+        </article>
+        <footer className="shrink-0 border-t bg-background px-3">
+          <NoteGenAudioWaveform duration="00:42" position={position} playing={playing} />
+        </footer>
+      </section>
+    )
+  }
 
   return (
     <section className="flex min-h-0 min-w-0 flex-col border-r">
@@ -653,7 +755,7 @@ function RecordDetailReplica({ lang, simplified = false }: { lang: "cn" | "en"; 
               <div className="flex min-w-0 items-center gap-2">
                 <span className={cn(
                   "shrink-0 rounded border px-2 py-0.5 text-[9px] font-medium",
-                  recordBadgeTone[isEnglish ? "Audio" : "录音"]
+                  recordBadgeTone.audio
                 )}>
                   {isEnglish ? "Audio" : "录音"}
                 </span>
@@ -676,26 +778,6 @@ function RecordDetailReplica({ lang, simplified = false }: { lang: "cn" | "en"; 
       </div>
 
       <article className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <section className="flex flex-col gap-3 border-b px-5 py-4">
-          <h2 className="text-[10px] font-medium text-muted-foreground">
-            {isEnglish ? "Audio" : "录音"}
-          </h2>
-          <div className="flex h-11 items-center gap-3 rounded-md border px-3">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
-              <Mic className="size-3" />
-            </span>
-            <div className="flex h-6 min-w-0 flex-1 items-center gap-[2px] overflow-hidden">
-              {[8, 13, 18, 10, 22, 16, 25, 12, 19, 8, 14, 21, 11, 17, 9, 13, 7, 15, 10, 6].map((height, index) => (
-                <span
-                  key={index}
-                  className={cn("w-0.5 shrink-0 rounded-full", index < 9 ? "bg-foreground/70" : "bg-muted-foreground/25")}
-                  style={{ height }}
-                />
-              ))}
-            </div>
-            <span className="shrink-0 text-[9px] text-muted-foreground">00:42</span>
-          </div>
-        </section>
         <section className="px-5 py-4">
           <h2 className="text-[10px] font-medium text-muted-foreground">
             {isEnglish ? "Content" : "内容"}
@@ -717,73 +799,75 @@ function RecordDetailReplica({ lang, simplified = false }: { lang: "cn" | "en"; 
           </div>
         </section>
       </article>
+      <footer className="shrink-0 border-t bg-background px-3">
+        <NoteGenAudioWaveform duration="00:42" />
+      </footer>
     </section>
   )
 }
 
 function CanvasEditorReplica({ lang, simplified = false }: { lang: "cn" | "en"; simplified?: boolean }) {
+  const demo = useSearchDemo()
   const isEnglish = lang === "en"
-  const tools = [SquarePen, Type, FileText, ImagePlus, Link, CheckSquare]
+
 
   return (
     <section className="flex min-h-0 min-w-0 flex-col border-r">
       <SharedEditorTabs lang={lang} workspace="canvas" simplified={simplified} />
-      <div className="relative min-h-0 flex-1 overflow-hidden bg-[radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:14px_14px]">
-        <svg
-          className="pointer-events-none absolute inset-0 size-full text-muted-foreground/50"
-          viewBox="0 0 500 400"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path d="M 185 105 C 250 105, 245 190, 305 190" fill="none" stroke="currentColor" strokeWidth="1.2" />
-          <path d="M 305 215 C 260 270, 230 285, 190 305" fill="none" stroke="currentColor" strokeWidth="1.2" />
-          <circle cx="185" cy="105" r="2.5" fill="currentColor" />
-          <circle cx="305" cy="190" r="2.5" fill="currentColor" />
-          <circle cx="190" cy="305" r="2.5" fill="currentColor" />
-        </svg>
-        <div className="absolute left-2 top-2 z-10 flex flex-col gap-0.5 rounded-lg border bg-background p-1 shadow-sm">
-          {tools.map((Icon, index) => (
-            <span key={index} className={cn("flex size-7 items-center justify-center rounded-md text-muted-foreground", index === 0 && "bg-muted text-foreground")}>
-              <Icon className="size-3.5" />
-            </span>
-          ))}
-        </div>
-        <div className="absolute left-[17%] top-[15%] w-[36%] rounded-md border bg-background shadow-sm">
-          <div className="flex items-center gap-1.5 border-b px-3 py-2 text-[9px] text-muted-foreground">
-            <FileText className="size-3" />
-            {isEnglish ? "Note" : "笔记"}
-          </div>
-          <div className="p-3">
-            <p className="font-medium">{isEnglish ? "Seine walking route" : "西湖步行路线"}</p>
-            <p className="mt-1.5 text-[9px] leading-4 text-muted-foreground">
-              {isEnglish ? "Île Saint-Louis → Louvre → Tuileries" : "曲院风荷 → 北山街 → 孤山"}
-            </p>
-          </div>
-        </div>
-        <div className="absolute right-[7%] top-[40%] w-[36%] rounded-md border-2 border-primary/70 bg-background shadow-md">
-          <div className="flex items-center gap-1.5 border-b px-3 py-2 text-[9px] text-muted-foreground">
-            <Mic className="size-3 text-rose-500" />
-            {isEnglish ? "Record" : "记录"}
-          </div>
-          <div className="p-3">
-            <p className="font-medium">{isEnglish ? "Take it slow along the Seine" : "西湖边想走慢一点"}</p>
-            <p className="mt-1.5 line-clamp-2 text-[9px] leading-4 text-muted-foreground">
-              {isEnglish ? "Keep Saturday morning open for walking and unplanned stops." : "周六上午留给散步和临时停留，不安排固定打卡时间。"}
-            </p>
-          </div>
-        </div>
-        <div className="absolute bottom-[9%] left-[20%] w-[36%] rounded-md border bg-background shadow-sm">
-          <div className="flex items-center gap-1.5 border-b px-3 py-2 text-[9px] text-muted-foreground">
-            <Link className="size-3 text-blue-500" />
-            {isEnglish ? "Link" : "链接"}
-          </div>
-          <div className="p-3">
-            <p className="font-medium">{isEnglish ? "Musée d’Orsay reservation" : "法喜寺预约说明"}</p>
-            <p className="mt-1.5 truncate text-[9px] text-muted-foreground">
-              {isEnglish ? "example.com/paris-orsay" : "example.com/hangzhou-faxi"}
-            </p>
-          </div>
-        </div>
+      <div className="@container relative min-h-0 flex-1 overflow-hidden bg-[radial-gradient(circle,var(--muted-foreground)_0.65px,transparent_1px)] [background-size:20px_20px]">
+        <NoteGenCanvasToolbar />
+        {demo ? <SearchFlow demo={demo} /> : (
+          <>
+            <svg
+              className="pointer-events-none absolute inset-0 size-full text-muted-foreground/50"
+              viewBox="0 0 500 400"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path d="M 185 105 C 250 105, 245 190, 305 190" fill="none" stroke="currentColor" strokeWidth="1.2" />
+              <path d="M 305 215 C 260 270, 230 285, 190 305" fill="none" stroke="currentColor" strokeWidth="1.2" />
+              <circle cx="185" cy="105" r="2.5" fill="currentColor" />
+              <circle cx="305" cy="190" r="2.5" fill="currentColor" />
+              <circle cx="190" cy="305" r="2.5" fill="currentColor" />
+            </svg>
+            <div className="absolute left-[17%] top-[15%] w-[36%] rounded-md border bg-background shadow-sm">
+              <div className="flex items-center gap-1.5 border-b px-3 py-2 text-[9px] text-muted-foreground">
+                <FileText className="size-3" />
+                {isEnglish ? "Note" : "笔记"}
+              </div>
+              <div className="p-3">
+                <p className="font-medium">{isEnglish ? "Seine walking route" : "西湖步行路线"}</p>
+                <p className="mt-1.5 text-[9px] leading-4 text-muted-foreground">
+                  {isEnglish ? "Île Saint-Louis → Louvre → Tuileries" : "曲院风荷 → 北山街 → 孤山"}
+                </p>
+              </div>
+            </div>
+            <div className="absolute right-[7%] top-[40%] w-[36%] rounded-md border-2 border-primary/70 bg-background shadow-md">
+              <div className="flex items-center gap-1.5 border-b px-3 py-2 text-[9px] text-muted-foreground">
+                <Mic className="size-3 text-rose-500" />
+                {isEnglish ? "Record" : "记录"}
+              </div>
+              <div className="p-3">
+                <p className="font-medium">{isEnglish ? "Take it slow along the Seine" : "西湖边想走慢一点"}</p>
+                <p className="mt-1.5 line-clamp-2 text-[9px] leading-4 text-muted-foreground">
+                  {isEnglish ? "Keep Saturday morning open for walking and unplanned stops." : "周六上午留给散步和临时停留，不安排固定打卡时间。"}
+                </p>
+              </div>
+            </div>
+            <div className="absolute bottom-[9%] left-[20%] w-[36%] rounded-md border bg-background shadow-sm">
+              <div className="flex items-center gap-1.5 border-b px-3 py-2 text-[9px] text-muted-foreground">
+                <Link className="size-3 text-blue-500" />
+                {isEnglish ? "Link" : "链接"}
+              </div>
+              <div className="p-3">
+                <p className="font-medium">{isEnglish ? "Musée d’Orsay reservation" : "法喜寺预约说明"}</p>
+                <p className="mt-1.5 truncate text-[9px] text-muted-foreground">
+                  {isEnglish ? "example.com/paris-orsay" : "example.com/hangzhou-faxi"}
+                </p>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </section>
   )
@@ -797,8 +881,9 @@ type WritingLayoutProps = {
 }
 
 function WritingLayout({ lang, simplified, preferences = defaultNoteGenOutlinePreferences, activeHeading, onSelectHeading, children }: WritingLayoutProps & { lang: "cn" | "en"; children: ReactNode }) {
+  const demo = useSearchDemo()
   const outline = preferences.placement === "editor" && preferences.enabled
-    ? <aside className={cn("w-64 max-w-[45%] shrink-0", preferences.position === "left" ? "border-r" : "border-l")}><NoteGenOutlinePanel lang={lang} items={noteGenOutlineFixture(lang)} activeId={activeHeading} onSelect={onSelectHeading} /></aside> : null
+    ? <aside className={cn("w-64 max-w-[45%] shrink-0", preferences.position === "left" ? "border-r" : "border-l")}><NoteGenOutlinePanel lang={lang} items={demo?.outline ?? noteGenOutlineFixture(lang)} activeId={activeHeading} onSelect={onSelectHeading} /></aside> : null
   return <section data-notegen-writing className="flex min-h-0 min-w-0 flex-col border-r">
     <SharedEditorTabs lang={lang} workspace="writing" simplified={simplified} />
     <div className="flex min-h-0 flex-1">
@@ -1020,14 +1105,93 @@ export interface NoteGenChatExample {
 }
 
 function AgentPanel({ lang, example, contextUsage, onManageSkills }: { lang: "cn" | "en"; example?: NoteGenChatExample; contextUsage?: Omit<NoteGenContextUsageProps, "lang">; onManageSkills?: () => void }) {
+  const demo = useSearchDemo()
+  const time = useWorkflowTime("chat")
+  const recording = useWorkflowTime("record")
+  const canvasTime = useWorkflowTime("canvas")
+  if (demo && !example && canvasTime !== null) {
+    const running = canvasTime < cues.canvas.generated
+    example = {
+      title: demo.project,
+      question: demo.flow.prompt,
+      answer: running ? (
+        <div className="flex items-center gap-2 text-sm">
+          <Bot className="size-4 shrink-0" />
+          {demo.flow.generating}
+        </div>
+      ) : demo.flow.generated,
+      composer: { running },
+      timeline: {
+        label: demo.flow.tool,
+        open: !running,
+        events: [{
+          id: "canvas_create_diagram", kind: "tool", tool: "canvas",
+          title: demo.canvases[0], status: running ? "running" : "done",
+          output: demo.flow.generated,
+        }],
+      },
+    }
+  }
+  if (demo && !example) {
+    const { focus, send, answer, done } = cues.chat
+    const drafting = recording !== null || (time !== null && time < send)
+    const processing = time !== null && time >= send && time < answer
+    const typing = time !== null && time >= focus && time < send
+    const complete = time === null || time >= done
+    const draft = voiceDraft(time ?? 0, demo.spoken, demo.addition)
+    const output = typedText(demo.answer.join(""), time ?? done, answer, done)
+    let offset = 0
+    example = {
+      title: demo.project,
+      composer: time === null ? undefined : {
+        inputTarget: "prompt", sendTarget: "send", running: !drafting && !complete,
+        voicePlayback: draft,
+        value: typing && time < send - 650 ? draft.text + "▏" : draft.text,
+      },
+      question: drafting ? null : demo.prompt,
+      answer: drafting ? null : processing ? (
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <LoaderCircle className="size-4 motion-safe:animate-spin" />
+          {demo.events[Math.floor((time - send) * demo.events.length / (answer - send))]}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {demo.answer.map((line, i) => {
+            const part = output.slice(offset, offset + line.length)
+            offset += line.length
+            return part && (
+              <div key={line}>
+                <p className="font-semibold">{demo.answerHeadings[i]}</p>
+                <p>{part}</p>
+              </div>
+            )
+          })}
+          {complete && <div className="flex flex-wrap gap-1">
+            {demo.sources.map(source => <Badge key={source} variant="secondary"><FileText className="size-3" />{source}</Badge>)}
+          </div>}
+        </div>
+      ),
+      timeline: drafting || processing ? false : {
+        label: lang === "en" ? "Processed in 3.7s" : "已处理 3.7 秒",
+        events: demo.events.map((title, i): NoteGenTraceEvent => ({
+          id: String(i), kind: "tool", tool: "file", title, status: "done",
+          output: lang === "en" ? "Completed" : "已完成",
+        })),
+      },
+    }
+  }
   const en = lang === "en"
   return <NoteGenAgentPanel lang={lang}
+    emptyState={demo && <NoteGenChatEmpty lang={lang} recentConversations={[
+      { title: demo.records[4].title, time: demo.records[4].time, preview: demo.records[4].content },
+      { title: demo.records[5].title, time: demo.records[5].time, preview: demo.records[5].content },
+    ]} />}
     response={example?.response}
     messageActions={example?.messageActions}
     title={example?.title ?? (example ? (en ? "Model setup verification" : "模型配置验证") : (en ? "Weekend in Paris" : "杭州周末行程"))}
     count={example?.conversationCount ?? (example ? 1 : 3)}
-    question={example?.question ?? (en ? "Use this material to organize and save a weekend Paris itinerary." : "结合这些内容，整理周末杭州行程并保存。")}
-    answer={example?.answer ?? <><p>{en ? "I read 3 related travel records, 1 route canvas, and 2 previous notes." : "已读取关联的 3 条旅行记录、1 个路线画布和 2 篇历史笔记。"}</p><p className="mt-2">{en ? "The two-day itinerary is saved, including meal bookings and a rainy-day alternative." : "两天行程已保存，补充了餐厅预约、雨天备选和返程提醒。"}</p></>}
+    question={example ? example.question : (en ? "Use this material to organize and save a weekend Paris itinerary." : "结合这些内容，整理周末杭州行程并保存。")}
+    answer={example ? example.answer : <><p>{en ? "I read 3 related travel records, 1 route canvas, and 2 previous notes." : "已读取关联的 3 条旅行记录、1 个路线画布和 2 篇历史笔记。"}</p><p className="mt-2">{en ? "The two-day itinerary is saved, including meal bookings and a rainy-day alternative." : "两天行程已保存，补充了餐厅预约、雨天备选和返程提醒。"}</p></>}
     timeline={example ? (example.timeline ?? false) : { label: en ? "Processed 3.7s" : "已处理 3.7 秒", events: (en ? ["Read 3 travel records", "Read route canvas", "Search past travel notes", "Write Weekend Itinerary.md"] : ["读取 3 条旅行记录", "读取路线画布", "检索旅行历史笔记", "写入周末杭州行程.md"]).map((title, i): NoteGenTraceEvent => ({ id: String(i), kind: "tool", tool: "file", title, status: "done", output: en ? "Completed" : "已完成" })) }}
     composer={{ onManageSkills, value: typeof example?.input === "string" ? example.input : undefined, contextUsage: contextUsage ? <NoteGenContextUsageIndicator lang={lang} {...contextUsage} /> : undefined, ...example?.composer }} />
 }

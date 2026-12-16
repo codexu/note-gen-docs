@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
   BlocksIcon,
@@ -13,21 +14,8 @@ import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import type { SupportedLang } from '@/lib/seo';
-
-export type PluginCard = {
-  id: string;
-  name: string;
-  description: string;
-  author: string;
-  repository?: string;
-  categories: string[];
-  featured: boolean;
-  official: boolean;
-  version: string;
-  minAppVersion: string;
-  platforms: string[];
-  permissions: string[];
-};
+import { groupFor, groupKeys, pluginGroups, pluginMarketHref } from '@/lib/plugin-directory';
+import type { PluginCard } from '@/lib/plugin-market';
 
 const copy = {
   cn: {
@@ -52,30 +40,43 @@ const copy = {
   },
 } as const;
 
-export function PluginMarket({ plugins, language }: { plugins: PluginCard[]; language: SupportedLang }) {
+export function PluginMarket({ plugins, language, category }: {
+  plugins: PluginCard[];
+  language: SupportedLang;
+  category?: string;
+}) {
   const t = copy[language];
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<string | null>(null);
-  const categories = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const plugin of plugins) for (const item of plugin.categories) counts.set(item, (counts.get(item) ?? 0) + 1);
-    return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b, language === 'cn' ? 'zh-CN' : 'en'));
-  }, [language, plugins]);
+  const categories = useMemo(() => groupKeys.map(key => ({
+    key, count: plugins.filter(plugin => groupFor(plugin) === key).length,
+  })).filter(item => item.count > 0), [plugins]);
+  const active = categories.find(item => item.key === category)?.key;
   const filtered = useMemo(() => {
-    const terms = query.trim().toLocaleLowerCase(language === 'cn' ? 'zh-CN' : 'en');
-    return plugins.filter((plugin) => {
-      const matchesCategory = !category || plugin.categories.includes(category);
-      const searchable = [plugin.name, plugin.description, plugin.author, plugin.id, ...plugin.categories].join(' ').toLocaleLowerCase(language === 'cn' ? 'zh-CN' : 'en');
-      return matchesCategory && (!terms || searchable.includes(terms));
+    const terms = query.trim().toLowerCase();
+    return plugins.filter(plugin => {
+      const group = groupFor(plugin);
+      if (active && group !== active) return false;
+      if (!terms) return true;
+      return [plugin.name, plugin.description, plugin.author, plugin.id, pluginGroups[group][language], ...plugin.categories]
+        .join(' ').toLowerCase().includes(terms);
     });
-  }, [category, language, plugins, query]);
+  }, [active, language, plugins, query]);
 
   return (
     <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
-      <aside className="shrink-0 lg:sticky lg:top-20 lg:w-48" aria-label={t.search}>
-        <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
-          <button type="button" onClick={() => setCategory(null)} className={cn('shrink-0 justify-between', category === null ? buttonVariants({ size: 'sm' }) : buttonVariants({ variant: 'ghost', size: 'sm' }))}>{t.all} <span className="ml-4 opacity-70">{plugins.length}</span></button>
-          {categories.map(([item, count]) => <button key={item} type="button" onClick={() => setCategory(category === item ? null : item)} className={cn('shrink-0 justify-between', category === item ? buttonVariants({ size: 'sm' }) : buttonVariants({ variant: 'ghost', size: 'sm' }))}>{item}<span className="ml-4 opacity-70">{count}</span></button>)}
+      <aside className="shrink-0 lg:sticky lg:top-20 lg:w-56" aria-label={language === 'cn' ? '插件分类' : 'Plugin categories'}>
+        <div className="flex flex-wrap gap-2 lg:flex-col">
+          {[{ key: undefined, count: plugins.length }, ...categories].map(({ key, count }) => (
+            <Link
+              key={key ?? 'all'}
+              href={pluginMarketHref(language, key)}
+              aria-current={active === key ? 'page' : undefined}
+              className={cn(buttonVariants({ variant: active === key ? 'default' : 'ghost', size: 'sm' }), 'justify-between')}
+            >
+              {key ? pluginGroups[key][language] : t.all}
+              <span className="ml-2 tabular-nums opacity-70">{count}</span>
+            </Link>
+          ))}
         </div>
       </aside>
       <div className="min-w-0 flex-1">
@@ -91,7 +92,7 @@ export function PluginMarket({ plugins, language }: { plugins: PluginCard[]; lan
 
 function PluginMarketCard({ plugin, language }: { plugin: PluginCard; language: SupportedLang }) {
   const t = copy[language];
-  return <article className="flex flex-col gap-5 rounded-2xl border bg-card p-5 shadow-sm transition-colors hover:border-foreground/20 sm:flex-row sm:items-center">
+  return <article id={plugin.id} className="flex scroll-mt-20 flex-col gap-5 rounded-2xl border bg-card p-5 shadow-sm transition-colors hover:border-foreground/20 target:ring-2 target:ring-ring/50 sm:flex-row sm:items-center">
     <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border bg-muted"><BlocksIcon className="size-5" /></span>
     <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-1.5"><h2 className="font-semibold">{plugin.name}</h2>{plugin.official ? <Badge className="gap-1"><CheckCircle2Icon className="size-3" />{t.official}</Badge> : null}{plugin.featured ? <Badge variant="secondary">{t.featured}</Badge> : null}</div><p className="mt-1 text-sm leading-6 text-muted-foreground">{plugin.description}</p><div className="mt-3 flex flex-wrap gap-1.5">{plugin.categories.map((item) => <Badge key={item} variant="outline">{item}</Badge>)}<span className="inline-flex items-center px-1 text-xs text-muted-foreground">{t.version} {plugin.version}</span><span className="inline-flex items-center px-1 text-xs text-muted-foreground">{t.requires} {plugin.minAppVersion}</span>{plugin.platforms.includes('desktop') ? <span className="inline-flex items-center gap-1 px-1 text-xs text-muted-foreground"><FolderOpenIcon className="size-3.5" />{t.desktop}</span> : null}<span className="inline-flex items-center gap-1 px-1 text-xs text-muted-foreground"><ShieldCheckIcon className="size-3.5" />{plugin.permissions.length ? `${t.permissions}: ${plugin.permissions.length}` : t.noPermissions}</span></div></div>
     <a href={`notegen://plugins/install?id=${encodeURIComponent(plugin.id)}`} className={cn(buttonVariants({ size: 'sm' }), 'shrink-0')}>{t.install}</a>

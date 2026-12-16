@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import {
   ArrowUpIcon,
   BoldIcon,
@@ -59,6 +59,8 @@ import {
   Table2Icon,
   Undo2Icon,
   WorkflowIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
   SearchIcon,
   SendIcon,
   SettingsIcon,
@@ -92,9 +94,14 @@ import {
   NoteGenMobileDock,
   type NoteGenDockItem,
 } from "@/components/notegen-mobile-dock"
+import { SectionHeading } from "./section-heading"
+import { NoteGenAgentMessage } from "@/components/notegen/agent-replica"
+import { SearchDemoContext, SearchFlow, SearchRequirements, searchExamples, useSearchDemo } from "./search-redesign-demo"
 import { CanvasThumbnail } from "@/components/home/canvas-thumbnail"
+import { InteractiveGrid, WorkflowWindow } from "./workflow-frame"
+import { cues, PlaybackControl, useWorkflowPlayer, voiceDraft } from "./workflow-playback"
 import { NoteGenDesktopReplica } from "@/components/home/notegen-desktop-replica"
-import { NoteGenMobileChatProvider, NoteGenMobileComposerLeading, NoteGenMobileComposerMenu, NoteGenMobileContextStrip, NoteGenMobilePermissionButton, NoteGenMobileSendButton, NoteGenMobileTextInput } from "@/components/notegen/mobile-chat-composer"
+import { NoteGenMobileChatProvider, NoteGenMobileComposerActions, NoteGenMobileComposerMenu, NoteGenMobileContextStrip, NoteGenMobileTextInput } from "@/components/notegen/mobile-chat-composer"
 
 const desktopRecords = [
   ["语音", "西湖边想走慢一点", "曲院风荷、北山街和孤山安排在周六上午。", "刚刚"],
@@ -128,7 +135,9 @@ const DemoLanguageContext = createContext<DemoLang>("cn")
 
 function useDemoLanguage() {
   const lang = useContext(DemoLanguageContext)
+  const demo = useSearchDemo()
   return {
+    demo,
     lang,
     text: (cn: string, en: string) => lang === "en" ? en : cn,
   }
@@ -138,34 +147,29 @@ export function NoteGenDemo({ lang }: { lang: DemoLang }) {
   const text = (cn: string, en: string) => lang === "en" ? en : cn
 
   return (
-    <DemoLanguageContext.Provider value={lang}>
-      <div className="flex flex-col">
-        <NoteGenDeviceShowcase lang={lang} />
-
-        <div id="workflow" className="mt-20 scroll-mt-14 pb-20 lg:pb-28">
-          <section className="mx-auto w-full max-w-5xl pb-12 pt-20 lg:pb-16 lg:pt-28">
-            <div className="flex max-w-4xl flex-col items-start gap-6">
-              <Badge variant="secondary">
-                {text("为什么是 NoteGen", "Why NoteGen")}
-              </Badge>
-              <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-5xl">
-                {text("记录时，不用先想好放在哪里。", "You don't need to decide where a note belongs before writing it down.")}
-              </h2>
-              <p className="max-w-3xl text-lg leading-8 text-muted-foreground">
-                {text(
-                  "想到什么就记下来，不用马上分类。写周报、文章或整理项目资料时，可以从记录里选出需要的内容。",
-                  "Capture an idea without sorting it immediately. When writing a report, article, or project document, select the records you need."
-                )}
-              </p>
+    <SearchDemoContext.Provider value={searchExamples[lang]}>
+      <DemoLanguageContext.Provider value={lang}>
+        <div className="flex flex-col">
+          <div className="relative isolate border-t bg-muted/25">
+            <InteractiveGrid className="home-device-grid" />
+            <div className="home-bounds home-pad">
+              <NoteGenDeviceShowcase lang={lang} />
             </div>
-          </section>
+          </div>
 
-          <section className="hidden md:block">
-            <DesktopScenes />
-          </section>
+          <div id="workflow" className="home-bounds home-rule scroll-mt-14">
+            <SectionHeading
+              title={text("从记录到成稿的工作流", "The NoteGen workflow from capture to final draft")}
+              description={text("以搜索改版为例，从访谈和评审纪要中提炼需求，画出新流程，写成需求文档。", "Follow a search redesign from interview notes and review minutes to a flowchart and a written spec.")}
+            />
+
+            <section id="features" className="home-rule home-rails scroll-mt-14">
+              <DesktopScenes />
+            </section>
+          </div>
         </div>
-      </div>
-    </DemoLanguageContext.Provider>
+      </DemoLanguageContext.Provider>
+    </SearchDemoContext.Provider>
   )
 }
 
@@ -183,7 +187,7 @@ export function NoteGenDeviceShowcase({
         className="relative mx-auto w-full"
       >
         <div className={cn("w-full pb-[3.5%]", writingUpdate ? "max-md:pb-12" : "hidden md:block")}>
-          <div className="w-[96%]">
+          <div data-grid-exclude="" className="w-[96%]">
             <MacBookFrame>
               <NoteGenDesktopReplica
                 lang={lang}
@@ -204,12 +208,12 @@ export function NoteGenDeviceShowcase({
   )
 }
 
-function MacBookFrame({ children }: { children: React.ReactNode }) {
+function MacBookFrame({ children }: { children: ReactNode }) {
   return (
     <div className="relative">
       <div className="relative rounded-[1.55rem] border border-[#737373] bg-[linear-gradient(145deg,#4b4b4d_0%,#171719_12%,#080809_50%,#202023_88%,#58585a_100%)] p-[6px] shadow-[0_42px_100px_-52px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.34)] lg:rounded-[1.9rem] lg:p-[8px]">
         <div className="relative aspect-[16/10] overflow-hidden rounded-[1.15rem] bg-[#030303] lg:rounded-[1.48rem]">
-          <div className="absolute left-0 top-0 h-[125%] w-[125%] origin-top-left scale-[0.8] transform-gpu">
+          <div className="absolute left-0 top-0 size-[166.667%] origin-top-left scale-[0.6] transform-gpu lg:size-[125%] lg:scale-[0.8]">
             {children}
           </div>
         </div>
@@ -218,130 +222,199 @@ function MacBookFrame({ children }: { children: React.ReactNode }) {
   )
 }
 
+// The grid is the viewport. Negative coordinates expose its background around the desktop.
+const desktopWidth = 1280
+const desktopHeight = 720
+const editor = { x: 320, width: 576 }
+const leftPanels = { x: -52, y: -30, width: editor.x + editor.width + 52 }
+const workflowViews = {
+  record: {
+    workspace: "records",
+    desktop: leftPanels,
+    narrow: { ...editor, y: -20 },
+  },
+  chat: {
+    workspace: "records",
+    desktop: { x: 552, y: -28, width: 772 },
+    narrow: { x: 896, y: 0, width: 412 },
+  },
+  canvas: {
+    workspace: "canvas",
+    desktop: { ...editor, y: 92 },
+    narrow: { ...editor, y: -20 },
+  },
+  writing: {
+    workspace: "writing",
+    desktop: leftPanels,
+    narrow: { ...editor, y: -20 },
+  },
+} as const
+
+const WorkflowDesktop = memo(NoteGenDesktopReplica)
+
 function DesktopScenes() {
-  const { text } = useDemoLanguage()
+  const { lang, text } = useDemoLanguage()
+  const steps = [
+    {
+      guide: "record",
+      label: text("记录", "Capture"),
+      title: text("收集用户反馈和评审记录", "Collect feedback and review notes"),
+      parts: [
+        [0, TypeIcon, text("文本速记", "Text")],
+        [cues.record.linkStep, LinkIcon, text("链接记录", "Link")],
+        [cues.record.audioStep, MicIcon, text("访谈录音", "Record")],
+        [cues.record.reviewStep, HighlighterIcon, text("回听批注", "Review")],
+      ],
+    },
+    {
+      guide: "chat",
+      label: text("AI 整理", "AI review"),
+      title: text("对照评审纪要，提炼需求", "Turn feedback into requirements"),
+      parts: [
+        [0, MicIcon, text("语音输入", "Dictate")],
+        [cues.chat.transcript, SquarePenIcon, text("补充要求", "Edit")],
+        [cues.chat.send - 700, SendIcon, text("发送指令", "Send")],
+        [cues.chat.answer, BotIcon, text("整理需求", "Review")],
+      ],
+    },
+    {
+      guide: "canvas",
+      label: text("画布", "Canvas"),
+      title: text("让 Agent 画出新流程", "Map the search flow with Agent"),
+      parts: [
+        [0, BotIcon, text("自动绘图", "Generate")],
+        [cues.canvas.drag - 950, GitBranchIcon, text("拖拽连线", "Connect")],
+        [cues.canvas.shape - 900, TypeIcon, text("补充分支", "Add branch")],
+      ],
+    },
+    {
+      guide: "writing",
+      label: text("写作", "Writing"),
+      title: text("用 AI 生成摘要，补全验收清单", "Summarize with AI and add acceptance checks"),
+      parts: [
+        [0, FileTextIcon, text("查看需求", "Brief")],
+        [cues.writing.summary, SparklesIcon, text("AI 总结", "Summary")],
+        [cues.writing.checklist, ListIcon, text("补充用例", "Add case")],
+        [cues.writing.check - 900, CheckSquareIcon, text("逐项验收", "Verify")],
+      ],
+    },
+  ] as const
+  const player = useWorkflowPlayer(steps)
+  const { overview, setOverview } = player
+  const current = steps[player.index]
+  const selected = current.guide
+  const activePart = current.parts.filter(([start]) => start <= player.playback.elapsed).length - 1
+  const parts = (
+    <div role="group" aria-label={current.title} className="flex gap-1 rounded-xl bg-muted/60 p-1 lg:mx-[var(--home-pad,1.5rem)] lg:flex-col lg:gap-0.5 lg:bg-transparent lg:p-0 lg:pb-3">
+      {current.parts.map(([start, Icon, label], i) => (
+        <button key={label} type="button" aria-current={activePart === i ? "step" : undefined}
+          onClick={() => player.select(player.index, start)}
+          className={cn(
+            "flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-1 py-2 text-sm font-medium transition-colors lg:flex-none lg:justify-start lg:px-3",
+            activePart === i ? "bg-background text-foreground shadow-sm lg:bg-accent lg:text-accent-foreground lg:shadow-none" : "text-muted-foreground hover:text-foreground lg:hover:bg-muted/50"
+          )}>
+          <Icon className="hidden size-4 shrink-0 sm:block" />
+          {label}
+          {activePart === i && <span className="ml-auto hidden size-1.5 rounded-full bg-current lg:block" />}
+        </button>
+      ))}
+    </div>
+  )
 
   return (
-    <div className="flex flex-col gap-28">
-      <DesktopScene
-        step="01"
-        badge={text("记录", "Capture")}
-        title={text("文字、图片、语音等内容统一记录。", "Keep text, images, voice, and more in one place.")}
-        description={text("文字、语音、截图、图片、链接、文件和待办进入同一条记录流。标签以折叠分组呈现，真正需要时再筛选和整理。", "Text, audio, screenshots, images, links, files, and tasks enter one stream. Filter and organize them only when needed.")}
-        details={[
-          [text("支持内容", "Formats"), text("文字、语音、截图、图片、链接、文件、待办", "Text, audio, screenshots, images, links, files, and tasks")],
-          [text("整理方式", "Organization"), text("标签折叠分组，按需筛选", "Collapsible tag groups and on-demand filters")],
-          [text("数据位置", "Storage"), text("默认保存在本地", "Stored locally by default")],
-        ]}
-      >
-        <RecordScene />
-      </DesktopScene>
-      <DesktopScene
-        step="02"
-        badge={text("画布", "Canvas")}
-        title={text("在无限画布上自由绘图。", "Draw freely on an infinite canvas.")}
-        description={text("笔记、图片、网页和 AI 生成结果可以成为独立节点。用连接关系梳理研究、流程和仍未成形的想法。", "Notes, images, web pages, and AI output become independent nodes. Connect them to map research, workflows, and emerging ideas.")}
-        details={[
-          [text("节点类型", "Nodes"), text("笔记、记录、图片、链接、图形与图表", "Notes, records, images, links, shapes, and charts")],
-          [text("组织方式", "Structure"), text("自由连接、分组与自动布局", "Free connections, grouping, and auto layout")],
-          [text("AI 能力", "AI"), text("生成图表、流程图与 Mermaid", "Generate charts, flowcharts, and Mermaid")],
-        ]}
-      >
-        <CanvasScene />
-      </DesktopScene>
-      <DesktopScene
-        step="03"
-        badge="Agent"
-        title={text("让 Agent 使用你的本地知识。", "Let the Agent use your local knowledge.")}
-        description={text("Agent 在右侧执行检索、读取文件和整理结构。过程、引用来源和最终回答都保留在同一个对话上下文中。", "The Agent searches, reads files, and organizes information on the right, keeping its process, sources, and answer in one conversation.")}
-        details={[
-          [text("知识来源", "Knowledge"), text("记录、文件、画布与知识库", "Records, files, canvases, and knowledge bases")],
-          [text("执行过程", "Process"), text("检索、工具调用与引用来源可见", "Visible searches, tool calls, and sources")],
-          [text("结果去向", "Output"), text("回答可继续整理并写回文件", "Continue refining answers and write them back to files")],
-        ]}
-      >
-        <AgentScene />
-      </DesktopScene>
-      <DesktopScene
-        step="04"
-        badge={text("写作", "Writing")}
-        title={text("在标准 Markdown 文件里继续。", "Continue in standard Markdown files.")}
-        description={text("文件树、标签页、编辑工具栏和正文处在同一个连续界面。内容最终仍然是你可以随时打开和迁移的普通文件。", "The file tree, tabs, toolbar, and document share one continuous workspace. Your content remains portable plain files.")}
-        details={[
-          [text("文件格式", "Format"), text("标准 Markdown 文件", "Standard Markdown files")],
-          [text("工作界面", "Workspace"), text("文件树、标签页与连续编辑", "File tree, tabs, and continuous editing")],
-          [text("内容能力", "Content"), text("文本、表格、公式、图表与 Mermaid", "Text, tables, math, diagrams, and Mermaid")],
-        ]}
-      >
-        <WritingScene />
-      </DesktopScene>
+    <div className="grid min-w-0 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid grid-cols-4 self-start border-b lg:grid-cols-1 lg:my-[var(--home-pad,1.5rem)] lg:border-b-0" role="group" aria-label={text("NoteGen 工作流步骤", "NoteGen workflow steps")}>
+        {steps.map((step, index) => (
+          <div key={step.guide} className={cn("lg:-ml-px lg:border-l-2 lg:border-transparent", selected === step.guide && "lg:border-primary")}>
+            <button
+              type="button"
+              aria-pressed={selected === step.guide}
+              onClick={() => player.select(index)}
+              className={cn(
+                "-mb-px w-full cursor-pointer border-b-2 px-1 py-3 text-sm font-medium transition-colors lg:mb-0 lg:border-b-0 lg:px-[var(--home-pad,1.5rem)] lg:py-4 lg:text-left",
+                selected === step.guide ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <span className="mr-3 hidden text-sm tabular-nums lg:inline">0{index + 1}</span>
+              {step.label}
+              <span className="mt-1 hidden text-balance text-xl font-semibold tracking-tight lg:block xl:text-2xl">{step.title}</span>
+            </button>
+            {selected === step.guide && <div className="hidden lg:block">{parts}</div>}
+          </div>
+        ))}
+      </div>
+
+      <div className="home-pad min-w-0 p-6 lg:col-start-2 lg:row-start-1 lg:border-l">
+        <div className="mb-4 space-y-3 lg:hidden">
+          <h3 className="text-xl font-semibold tracking-tight">{current.title}</h3>
+          {parts}
+        </div>
+        <WorkflowPreview player={player} />
+        <div className="mt-3 flex items-center justify-between gap-2 text-sm">
+          <PlaybackControl player={player} lang={lang} />
+          <a href={`/${lang}/docs/preview/${selected}`} className="mr-auto inline-flex items-center gap-1 font-medium hover:underline">
+            {selected === "chat"
+              ? text("查看 AI 对话与 Agent 指南", "Chat and Agent guide")
+              : text(`查看${current.label}指南`, `${current.label} guide`)}
+            <ChevronRightIcon className="size-4" />
+          </a>
+          <button
+            type="button"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 py-1 text-muted-foreground hover:text-foreground"
+            onClick={() => setOverview(value => !value)}
+          >
+            {overview ? <ZoomInIcon className="size-4" /> : <ZoomOutIcon className="size-4" />}
+            {overview ? text("聚焦当前步骤", "Focus step") : text("查看完整界面", "Full window")}
+          </button>
+        </div>
+      </div>
+
     </div>
   )
 }
 
-function DesktopScene({
-  step,
-  badge,
-  title,
-  description,
-  details,
-  children,
-}: {
-  step: string
-  badge: string
-  title: string
-  description: string
-  details: Array<[string, string]>
-  children: React.ReactNode
-}) {
-  const reverse = Number(step) % 2 === 0
+function WorkflowPreview({ player }: { player: ReturnType<typeof useWorkflowPlayer<keyof typeof workflowViews>> }) {
+  const { lang } = useDemoLanguage()
+  const { frame, width, playback } = player
+  const { step, elapsed } = playback
+  const view = workflowViews[step]
+  const showChecklist = step === "writing" && elapsed >= cues.writing.checklist
+  useLayoutEffect(() => {
+    const article = frame.current?.querySelector<HTMLElement>("[data-notegen-writing] article")
+    if (article) article.scrollTop = showChecklist ? article.scrollHeight : 0
+  }, [step, showChecklist, lang, frame, width])
 
+  const narrow = width < 576
+  const heightRatio = narrow ? 10 / 9 : 0.822
+  let crop: { x: number; y: number; width: number } = narrow ? view.narrow : view.desktop
+  if (step === "writing" && !narrow && elapsed >= cues.writing.summary && !showChecklist) {
+    crop = { ...editor, y: 36 }
+  }
+  if (step === "chat" && elapsed < cues.chat.send + 250) {
+    const focusWidth = narrow ? 420 : 534
+    crop = { x: desktopWidth + (narrow ? 18 : 36) - focusWidth, y: desktopHeight + 30 - focusWidth * heightRatio, width: focusWidth }
+  }
+  if (step === "canvas" && elapsed < cues.canvas.preview - 500) {
+    crop = narrow ? workflowViews.chat.narrow : { x: editor.x, y: -54, width: 1008 }
+  }
+  if (step === "record") {
+    const { text, textSaved, link, linkSaved, linkOpen, linkEdit, audioStep, open } = cues.record
+    if ((elapsed >= text + 180 && elapsed < textSaved) || (elapsed >= link + 180 && elapsed < linkSaved)) {
+      const dialogWidth = narrow ? 572 : 656
+      crop = { x: (desktopWidth - dialogWidth) / 2, y: (desktopHeight - dialogWidth * heightRatio) / 2, width: dialogWidth }
+    } else if (elapsed >= linkOpen + 180 && elapsed < audioStep) {
+      // Follow the captured page from its source to the interview question below the screenshots.
+      crop = { ...editor, y: narrow ? 38 : elapsed < linkEdit - 1100 ? 84 : 206 }
+    } else if (elapsed >= open && elapsed < cues.record.pause + 400) {
+      crop = { ...editor, y: desktopHeight + 32 - editor.width * heightRatio }
+    } else if (narrow && elapsed < cues.record.open) {
+      crop = { x: -28, y: -28, width: 520 }
+    }
+  }
   return (
-    <article
-      className={cn(
-        "mx-auto grid w-full items-center gap-12 lg:grid-cols-2 lg:gap-0"
-      )}
-    >
-      <div
-        className={cn(
-          "flex w-full max-w-lg flex-col gap-5",
-          reverse
-            ? "lg:col-start-2 lg:row-start-1 lg:justify-self-end"
-            : "lg:col-start-1 lg:row-start-1 lg:justify-self-start"
-        )}
-      >
-        <Badge variant="outline" className="w-fit">{badge}</Badge>
-        <h3 className="text-balance text-3xl font-semibold tracking-tight lg:text-4xl">{title}</h3>
-        <p className="text-pretty text-base leading-7 text-muted-foreground">{description}</p>
-        <dl className="mt-2 border-y text-sm">
-          {details.map(([label, value], index) => (
-            <div
-              key={label}
-              className={cn(
-                "grid grid-cols-[5.5rem_1fr] gap-4 py-3",
-                index > 0 && "border-t"
-              )}
-            >
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="leading-5 text-muted-foreground">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-
-      <div
-        className={cn(
-          "w-full max-w-[540px] overflow-hidden rounded-[1.5rem] bg-muted/40 p-3",
-          reverse
-            ? "lg:col-start-1 lg:row-start-1 lg:justify-self-start"
-            : "lg:col-start-2 lg:row-start-1 lg:justify-self-end"
-        )}
-      >
-        <div className="aspect-[4/3] w-full">
-          {children}
-        </div>
-      </div>
-    </article>
+    <WorkflowWindow player={player} crop={crop} desktopWidth={desktopWidth} desktopHeight={desktopHeight} heightRatio={heightRatio}>
+      <WorkflowDesktop key={step} lang={lang} initialWorkspace={view.workspace} autoCycle={false} fill />
+    </WorkflowWindow>
   )
 }
 
@@ -532,7 +605,7 @@ function ConversationContextStrip({
   compact?: boolean
   count?: number
 }) {
-  const { lang, text } = useDemoLanguage()
+  const { lang, text, demo } = useDemoLanguage()
   const contextsCn = [
     { icon: HighlighterIcon, label: "西湖边想走慢一点" },
     { icon: PaletteIcon, label: "杭州周末路线" },
@@ -543,7 +616,11 @@ function ConversationContextStrip({
     { icon: PaletteIcon, label: "Weekend Paris Route" },
     { icon: FileTextIcon, label: "Saved Restaurants.md" },
   ]
-  const contexts = (lang === "en" ? contextsEn : contextsCn).slice(0, count)
+  const contexts = (demo ? [
+    { icon: HighlighterIcon, label: demo.records[0].title },
+    { icon: PaletteIcon, label: demo.canvases[1] },
+    { icon: FileTextIcon, label: demo.sources[0] },
+  ] : lang === "en" ? contextsEn : contextsCn).slice(0, count)
 
   return (
     <div className={cn("flex w-full max-w-full flex-wrap gap-1", !compact && "px-1 pt-1")}>
@@ -585,7 +662,7 @@ function ComposerResourceMenu({
 }: {
   kind: AssociationKind
 }) {
-  const { lang, text } = useDemoLanguage()
+  const { lang, text, demo } = useDemoLanguage()
   const resourcesCn = {
     record: {
       group: "记录",
@@ -632,7 +709,20 @@ function ComposerResourceMenu({
       ],
     },
   }
-  const resources = (lang === "en" ? resourcesEn : resourcesCn) satisfies Record<AssociationKind, {
+  const resources = (demo ? {
+    record: {
+      group: text("记录", "Records"),
+      items: [{ icon: HighlighterIcon, label: demo.records[0].title, description: demo.records[0].type }],
+    },
+    canvas: {
+      group: text("画布", "Canvas"),
+      items: [{ icon: PaletteIcon, label: demo.canvases[1], description: demo.project }],
+    },
+    file: {
+      group: text("文件", "Files"),
+      items: [{ icon: FileTextIcon, label: demo.sources[0], description: demo.project }],
+    },
+  } : lang === "en" ? resourcesEn : resourcesCn) satisfies Record<AssociationKind, {
     group: string
     items: Array<{
       icon: typeof FileTextIcon
@@ -729,66 +819,6 @@ function DesktopChat() {
   )
 }
 
-function RecordScene() {
-  const { lang } = useDemoLanguage()
-  return (
-    <NoteGenDesktopReplica
-      lang={lang}
-      initialWorkspace="records"
-      autoCycle={false}
-      panelLayout="two"
-      titleBarMode="none"
-      simplified
-      fill
-    />
-  )
-}
-
-function WritingScene() {
-  const { lang } = useDemoLanguage()
-  return (
-    <NoteGenDesktopReplica
-      lang={lang}
-      initialWorkspace="writing"
-      autoCycle={false}
-      panelLayout="two"
-      titleBarMode="none"
-      simplified
-      fill
-    />
-  )
-}
-
-function AgentScene() {
-  const { lang } = useDemoLanguage()
-  return (
-    <NoteGenDesktopReplica
-      lang={lang}
-      initialWorkspace="writing"
-      autoCycle={false}
-      panelLayout="right"
-      titleBarMode="none"
-      simplified
-      fill
-    />
-  )
-}
-
-function CanvasScene() {
-  const { lang } = useDemoLanguage()
-  return (
-    <NoteGenDesktopReplica
-      lang={lang}
-      initialWorkspace="canvas"
-      autoCycle={false}
-      panelLayout="two"
-      titleBarMode="none"
-      simplified
-      fill
-    />
-  )
-}
-
 function MobileReplica({ writingUpdate }: { writingUpdate?: ReactNode }) {
   const { lang, text } = useDemoLanguage()
   const [page, setPage] = useState<"chat" | "writing" | "record" | "canvas">(writingUpdate !== undefined ? "writing" : "chat")
@@ -806,7 +836,7 @@ function MobileReplica({ writingUpdate }: { writingUpdate?: ReactNode }) {
 
   return (
     <>
-      <div className="relative mx-auto aspect-[9/19.5] w-full">
+      <div data-grid-exclude="" className="relative mx-auto aspect-[9/19.5] w-full">
         <span className="absolute -left-1 top-[17%] h-7 w-1 rounded-l-md bg-[#303034] shadow-sm" />
         <span className="absolute -left-1 top-[25%] h-12 w-1 rounded-l-md bg-[#303034] shadow-sm" />
         <span className="absolute -left-1 top-[34%] h-12 w-1 rounded-l-md bg-[#303034] shadow-sm" />
@@ -939,8 +969,13 @@ function MobileQuickTool({
 }
 
 function MobileRecordPage() {
-  const { lang, text } = useDemoLanguage()
-  const mobileRecords = lang === "en" ? mobileRecordsEn : mobileRecordsCn
+  const { lang, text, demo } = useDemoLanguage()
+  const mobileRecords = demo ? demo.records.slice(0, 3).map(record => ({
+    type: record.kind === "audio" ? "recording" : record.kind,
+    label: record.type,
+    preview: record.content,
+    time: record.time,
+  })) : lang === "en" ? mobileRecordsEn : mobileRecordsCn
 
   return (
     <div className="h-full">
@@ -984,37 +1019,54 @@ function MobileRecordPage() {
             <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted">
               <ImageIcon className="size-4 text-muted-foreground" />
             </div>
-            <p className="line-clamp-2 text-sm text-muted-foreground">{text("天目里建筑与店铺地图", "Le Marais galleries and shops map")}</p>
+            <p className="line-clamp-2 text-sm text-muted-foreground">{demo?.records[3].content ?? text("天目里建筑与店铺地图", "Le Marais galleries and shops map")}</p>
           </div>
         </div>
+        {demo?.records.slice(4).map(record => (
+          <div key={record.title} className="mt-2 rounded-xl border px-3 py-3">
+            <span className={cn("inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-medium", mobileRecordTone[record.kind === "audio" ? "recording" : record.kind])}>
+              {record.type}
+            </span>
+            <p className="mt-2 text-sm leading-5">{record.content}</p>
+          </div>
+        ))}
       </main>
     </div>
   )
 }
 
 function MobileChatPage({ onComplete }: { onComplete: () => void }) {
-  const { lang, text } = useDemoLanguage()
+  const { lang, text, demo } = useDemoLanguage()
   const [manualMode, setManualMode] = useState(false)
   const [manualText, setManualText] = useState("")
   const [manualStopped, setManualStopped] = useState(false)
   const [processOpen, setProcessOpen] = useState(true)
   const [ragOpen, setRagOpen] = useState(false)
   const [skillsOpen, setSkillsOpen] = useState(false)
-  const [elapsed, setElapsed] = useState(0)
+  const [clock, setClock] = useState(0)
+  const [recording, setRecording] = useState(false)
+  const [sentText, setSentText] = useState("")
+  // Keep the message and reply timings relative to the end of dictation.
+  const messageSentAt = 5300
+  const delay = demo ? cues.chat.send - messageSentAt : 0
+  const elapsed = Math.max(0, clock - delay)
+  const playback = !manualMode && demo && elapsed < messageSentAt
+    ? voiceDraft(clock, demo.spoken, demo.addition)
+    : undefined
   const chatScrollRef = useRef<HTMLDivElement>(null)
-  const prompt = text("结合这些内容，整理周末杭州行程并保存。", "Use this material to organize and save a weekend Paris itinerary.")
-  const associationSteps = [
+  const prompt = demo?.prompt ?? text("结合这些内容，整理周末杭州行程并保存。", "Use this material to organize and save a weekend Paris itinerary.")
+  const associationSteps = demo ? [] : [
     { kind: "record", query: text("西湖", "Seine"), start: 250, selectAt: 1150 },
     { kind: "canvas", query: text("杭州", "Paris"), start: 1300, selectAt: 2200 },
     { kind: "file", query: text("餐厅", "Restaurants"), start: 2350, selectAt: 3250 },
   ] as const
   const typingStart = 3450
-  const typingSpeed = 58
+  const typingSpeed = demo ? Math.min(58, 1600 / prompt.length) : 58
   const typedPromptLength = Math.min(
     prompt.length,
     Math.max(0, Math.floor((elapsed - typingStart) / typingSpeed))
   )
-  const promptFullyTyped = typedPromptLength >= prompt.length
+  const promptFullyTyped = playback ? playback.text === prompt : typedPromptLength >= prompt.length
   const activeAssociation = associationSteps.find(
     (step) => elapsed >= step.start && elapsed < step.selectAt
   )
@@ -1027,29 +1079,29 @@ function MobileChatPage({ onComplete }: { onComplete: () => void }) {
         Math.max(0, Math.floor((elapsed - activeAssociation.start - 120) / 160))
       )
     : 0
-  const composerText = activeAssociation
+  const composerText = playback ? playback.text : activeAssociation
     ? `@${activeAssociation.query.slice(0, associationQueryLength)}`
     : elapsed >= typingStart
       ? prompt.slice(0, typedPromptLength)
       : ""
-  const messageSentAt = 5300
   const processStart = 5450
   const agentEvents = [
-    { label: text("记录 · 读取 3 条杭州收藏", "Records · Read 3 Paris items"), start: 5600, duration: 680 },
-    { label: text("画布 · 读取杭州周末路线", "Canvas · Read weekend Paris route"), start: 6380, duration: 540 },
-    { label: text("笔记 · 检索杭州旅行历史", "Notes · Search Paris travel history"), start: 7020, duration: 980 },
-    { label: text("笔记 · 写入周末杭州行程.md", "Notes · Write Weekend Paris Itinerary.md"), start: 8100, duration: 840 },
+    { label: demo?.events[0] ?? text("记录 · 读取 3 条杭州收藏", "Records · Read 3 Paris items"), start: 5600, duration: 680 },
+    { label: demo?.events[1] ?? text("画布 · 读取杭州周末路线", "Canvas · Read weekend Paris route"), start: 6380, duration: 540 },
+    { label: demo?.events[2] ?? text("笔记 · 检索杭州旅行历史", "Notes · Search Paris travel history"), start: 7020, duration: 980 },
+    { label: demo?.events[3] ?? text("笔记 · 写入周末杭州行程.md", "Notes · Write Weekend Paris Itinerary.md"), start: 8100, duration: 840 },
   ] as const
   const responseStart = 9100
-  const responseSegments = [
+  const responseSegments = demo?.answer ?? [
     text("已读取关联的 3 条旅行记录、1 个路线画布和 2 篇历史笔记。", "I read 3 related travel records, 1 route canvas, and 2 previous notes."),
     text("我重新安排了两天路线，减少跨区往返，并补充了餐厅预约、雨天备选和返程提醒。", "I reorganized the two-day route to reduce travel and added restaurant bookings, a rainy-day alternative, and a return reminder."),
     text("行程已保存，正在为你打开写作页面。", "The itinerary is saved. Opening it in Writing now."),
   ] as const
+  const characterDelay = demo ? (lang === "en" ? 12 : 22) : 26
   const responseLength = responseSegments.reduce((total, segment) => total + segment.length, 0)
   const visibleCharacters = Math.min(
     responseLength,
-    Math.max(0, Math.floor((elapsed - responseStart) / 26))
+    Math.max(0, Math.floor((elapsed - responseStart) / characterDelay))
   )
   const responseComplete = visibleCharacters >= responseLength
   const processComplete = elapsed >= responseStart
@@ -1060,23 +1112,23 @@ function MobileChatPage({ onComplete }: { onComplete: () => void }) {
   useEffect(() => {
     if (manualMode) return
     const startedAt = performance.now()
-    const totalDuration = responseStart + responseLength * 26
+    const totalDuration = responseStart + responseLength * characterDelay + delay
     const timer = window.setInterval(() => {
       const nextElapsed = Math.min(totalDuration, performance.now() - startedAt)
-      setElapsed(nextElapsed)
+      setClock(nextElapsed)
       if (nextElapsed >= totalDuration) {
         window.clearInterval(timer)
       }
     }, 32)
 
     return () => window.clearInterval(timer)
-  }, [responseLength, manualMode])
+  }, [responseLength, manualMode, characterDelay, delay])
 
   useEffect(() => {
     const scrollArea = chatScrollRef.current
-    if (!scrollArea || !messageSent) return
+    if (!scrollArea || (!messageSent && !sentText)) return
     scrollArea.scrollTop = scrollArea.scrollHeight
-  }, [elapsed, messageSent, visibleCharacters, visibleEvents.length])
+  }, [elapsed, messageSent, sentText, visibleCharacters, visibleEvents.length])
 
   useEffect(() => {
     if (!processComplete) return
@@ -1111,7 +1163,8 @@ function MobileChatPage({ onComplete }: { onComplete: () => void }) {
             <UserRoundIcon className="size-4" />
           </span>
         </div>
-        <div className="ml-auto flex items-center">
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">{messageSent && demo?.project}</span>
+        <div className="ml-auto flex shrink-0 items-center">
           {[SearchIcon, HistoryIcon, MessageSquareDashedIcon, MessageSquarePlusIcon].map((Icon, index) => (
             <span key={index} className="flex size-11 items-center justify-center">
               <Icon className="size-4" />
@@ -1121,12 +1174,20 @@ function MobileChatPage({ onComplete }: { onComplete: () => void }) {
       </header>
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <div ref={chatScrollRef} className="notegen-demo-chat-scroll relative h-full overflow-y-auto p-4">
-          {messageSent ? (
-            <div className="ml-auto flex max-w-[85%] justify-end">
-              <div className="rounded-lg border px-3 py-2 text-sm leading-6">
-                {prompt}
+          {demo && !messageSent && !sentText && (
+            <div className="mt-14 text-center">
+              <MessageSquareIcon className="mx-auto mb-3 size-6" />
+              <h3 className="text-lg font-semibold">{text("开始与 AI 对话", "Start chatting with AI")}</h3>
+              <div className="mt-6 space-y-2 text-left">
+                {demo.records.slice(4).map(item => <div key={item.title} className="rounded-xl border bg-background p-3">
+                  <div className="truncate text-sm font-medium">{item.title}</div>
+                  <div className="mt-1 truncate text-sm text-muted-foreground">{item.content}</div>
+                </div>)}
               </div>
             </div>
+          )}
+          {messageSent ? (
+            <NoteGenAgentMessage role="user" time="10:42">{prompt}</NoteGenAgentMessage>
           ) : null}
 
           {elapsed >= processStart ? <div className="mt-4 w-full text-sm leading-6">
@@ -1172,7 +1233,7 @@ function MobileChatPage({ onComplete }: { onComplete: () => void }) {
                 </Marker> : null}
                 {elapsed >= 5550 && ragOpen ? (
                   <div className="flex flex-col gap-1 pl-6">
-                    {(lang === "en" ? ["Places to Visit in Paris.md", "Saved Restaurants.md"] : ["杭州想去的地方.md", "餐厅收藏.md"]).map((source) => (
+                    {(demo ? demo.sources : lang === "en" ? ["Places to Visit in Paris.md", "Saved Restaurants.md"] : ["杭州想去的地方.md", "餐厅收藏.md"]).map((source) => (
                       <Marker key={source} className="py-1 text-xs">
                         <MarkerIcon><FileTextIcon /></MarkerIcon>
                         <MarkerContent className="flex-1 truncate">{source}</MarkerContent>
@@ -1200,7 +1261,7 @@ function MobileChatPage({ onComplete }: { onComplete: () => void }) {
                 {elapsed >= 7950 && skillsOpen ? (
                   <Marker className="py-1 pl-6 text-xs">
                     <MarkerIcon><SparklesIcon /></MarkerIcon>
-                    <MarkerContent className="flex-1 truncate">trip-planner</MarkerContent>
+                    <MarkerContent className="flex-1 truncate">{demo ? "requirements-review" : "trip-planner"}</MarkerContent>
                   </Marker>
                 ) : null}
 
@@ -1224,9 +1285,15 @@ function MobileChatPage({ onComplete }: { onComplete: () => void }) {
 
             {visibleCharacters > 0 ? (
               <div className="mt-4">
-                {visibleSegment(0) ? <p>{visibleSegment(0)}</p> : null}
-                {visibleSegment(1) ? <p className="mt-2">{visibleSegment(1)}</p> : null}
-                {visibleSegment(2) ? <p className="mt-2 text-muted-foreground">{visibleSegment(2)}</p> : null}
+                {responseSegments.map((_, index) => {
+                  const segment = visibleSegment(index)
+                  return segment ? (
+                    <div key={index} className={cn(index > 0 && "mt-2", !demo && index === 2 && "text-muted-foreground")}>
+                      {demo && <p className="font-semibold">{demo.answerHeadings[index]}</p>}
+                      <p>{segment}</p>
+                    </div>
+                  ) : null
+                })}
                 {!responseComplete ? (
                   <span className="ml-0.5 inline-block h-4 w-px animate-pulse bg-foreground align-middle" />
                 ) : null}
@@ -1244,10 +1311,11 @@ function MobileChatPage({ onComplete }: { onComplete: () => void }) {
               </div>
             </div> : null}
           </div> : null}
+          {sentText && <NoteGenAgentMessage role="user">{sentText}</NoteGenAgentMessage>}
         </div>
         <div className="notegen-demo-chat-input absolute inset-x-3 z-50 pb-1">
-          <NoteGenMobileChatProvider lang={lang} running={messageSent && !responseComplete && !manualStopped} value={manualMode ? manualText : (messageSent ? "" : composerText)} onValueChange={setManualText} onStop={() => { setManualStopped(true); setManualMode(true); setManualText("") }} onInteractionChange={active => { if (active && !manualMode) { setManualMode(true); setManualText(messageSent ? "" : composerText) } }}>
-          <InputGroup data-notegen-mobile-composer className="mobile-dock-surface min-h-[82px] flex-col items-stretch gap-1 rounded-[1.35rem] p-1.5">
+          <NoteGenMobileChatProvider lang={lang} onSend={line => { setManualMode(true); setSentText(line) }} running={messageSent && !responseComplete && !manualStopped} value={manualMode ? manualText : (messageSent ? "" : composerText)} onValueChange={setManualText} onStop={() => { setManualStopped(true); setManualMode(true); setManualText("") }} onInteractionChange={active => { if (active && !manualMode) { setManualMode(true); setManualText(messageSent ? "" : composerText) } }}>
+          <InputGroup data-notegen-mobile-composer className="mobile-dock-surface h-auto min-h-[82px] flex-col items-stretch gap-1 rounded-[1.35rem] p-1.5 has-disabled:opacity-100">
             <NoteGenMobileComposerMenu />
             {!messageSent && selectedContextCount > 0 ? (
               <ConversationContextStrip count={selectedContextCount} />
@@ -1257,20 +1325,20 @@ function MobileChatPage({ onComplete }: { onComplete: () => void }) {
               {!manualMode && activeAssociation ? (
                 <ComposerResourceMenu kind={activeAssociation.kind} />
               ) : null}
-              <NoteGenMobileTextInput readOnly={!manualMode} onFocus={() => { if (!manualMode) { setManualMode(true); setManualText(messageSent ? "" : composerText) } }} className="min-h-10 max-h-10 w-full px-2 py-2 text-sm placeholder:text-[13px]" />
+              <NoteGenMobileTextInput readOnly={!manualMode || recording} onFocus={() => { if (!manualMode && (!playback || playback.phase === "idle")) { setManualMode(true); setManualText(messageSent ? "" : composerText) } }} className="field-sizing-content min-h-10 max-h-24 w-full px-2 py-2 text-sm placeholder:text-[13px]" />
             </div>
             <InputGroupAddon align="block-end" className="justify-between p-0">
-              <NoteGenMobileComposerLeading />
-              <div className="flex items-center gap-2 pr-1">
-                <NoteGenMobilePermissionButton />
-                <NoteGenMobileSendButton
-                  disabled={!manualMode ? (messageSent && !responseComplete ? false : messageSent || !promptFullyTyped) : undefined}
-                  className={cn(
-                    "transition-transform",
-                    !manualMode && !messageSent && elapsed >= messageSentAt - 160 && "scale-90"
-                  )}
-                />
-              </div>
+              <NoteGenMobileComposerActions playback={playback} transcript={demo?.spoken}
+                onVoiceChange={phase => {
+                  if (!manualMode) {
+                    if (phase !== "idle") setManualText(messageSent || activeAssociation ? "" : composerText)
+                    setManualMode(true)
+                  }
+                  setRecording(phase !== "idle")
+                }}
+                sendDisabled={manualMode ? undefined : messageSent ? responseComplete : !promptFullyTyped}
+                pressing={!manualMode && !messageSent && elapsed >= messageSentAt - 160}
+              />
             </InputGroupAddon>
           </InputGroup>
           </NoteGenMobileChatProvider>
@@ -1281,7 +1349,7 @@ function MobileChatPage({ onComplete }: { onComplete: () => void }) {
 }
 
 function MobileWritingPage({ writingUpdate }: { writingUpdate?: ReactNode }) {
-  const { lang, text } = useDemoLanguage()
+  const { lang, text, demo } = useDemoLanguage()
   const [isEditing, setIsEditing] = useState(false)
   const [writingElapsed, setWritingElapsed] = useState(0)
   const writingScrollRef = useRef<HTMLElement>(null)
@@ -1303,11 +1371,11 @@ function MobileWritingPage({ writingUpdate }: { writingUpdate?: ReactNode }) {
   }, [hasWritingUpdate])
 
   useEffect(() => {
-    if (writingStreamComplete) return
+    if (hasWritingUpdate) return
     const scrollArea = writingScrollRef.current
     if (!scrollArea) return
     scrollArea.scrollTop = scrollArea.scrollHeight
-  }, [writingElapsed, writingStreamComplete])
+  }, [writingElapsed, hasWritingUpdate])
 
   return (
     <div className="relative flex h-full flex-col">
@@ -1333,12 +1401,14 @@ function MobileWritingPage({ writingUpdate }: { writingUpdate?: ReactNode }) {
           "min-h-0 flex-1 cursor-text overflow-y-auto px-5 pt-6 text-sm leading-7 outline-none",
           isEditing ? "notegen-demo-writing-scroll" : "notegen-demo-under-dock"
         )}
-        aria-label={text("编辑周末杭州行程", "Edit weekend Paris itinerary")}
+        aria-label={demo ? text("编辑搜索改版需求", "Edit search requirements") : text("编辑周末杭州行程", "Edit weekend Paris itinerary")}
         tabIndex={0}
         onClick={() => setIsEditing(true)}
         onFocus={() => setIsEditing(true)}
       >
-        {writingStreamComplete && lang === "en" ? (
+        {demo ? (
+          <SearchRequirements demo={demo} elapsed={writingElapsed} />
+        ) : writingStreamComplete && lang === "en" ? (
           <MobileWritingEnglishDocument writingUpdate={writingUpdate} />
         ) : writingStreamComplete ? (
           <>
@@ -1839,8 +1909,8 @@ function MobileWritingToolbarDemo() {
 }
 
 function MobileCanvasPage() {
-  const { lang, text } = useDemoLanguage()
-  const canvases = lang === "en"
+  const { lang, text, demo } = useDemoLanguage()
+  const canvases = demo ? demo.canvases : lang === "en"
     ? ["Weekend Paris Route", "Seine Walk", "Restaurants and Coffee", "Rainy-day Alternative"]
     : ["杭州周末路线", "西湖散步", "餐厅与咖啡", "雨天备选"]
 
@@ -1854,7 +1924,15 @@ function MobileCanvasPage() {
         </div>
       </header>
       <div className="notegen-demo-under-dock grid min-h-0 flex-1 grid-cols-2 content-start gap-3 overflow-y-auto px-3 pt-3">
-        {canvases.map((title, index) => (
+        {demo && (
+          <div className="col-span-2 overflow-hidden rounded-xl border bg-background">
+            <div className="relative h-72 bg-[radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:12px_12px]">
+              <SearchFlow demo={demo} mobile />
+            </div>
+            <p className="border-t px-3 py-2 text-xs font-medium">{demo.canvases[0]}</p>
+          </div>
+        )}
+        {canvases.map((title, index) => demo && index === 0 ? null : (
           <div key={title} className="relative">
             <button type="button" className="w-full min-w-0 overflow-hidden rounded-xl border bg-background text-left">
               <div className="relative aspect-[4/3] bg-[radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:12px_12px]">

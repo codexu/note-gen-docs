@@ -28,6 +28,8 @@ import {
   Folder,
   FolderOpen,
   FolderX,
+  Gauge,
+  Mic,
   Globe2,
   ImageUp,
   Keyboard,
@@ -655,6 +657,48 @@ export function NoteGenOutlineSettings({ lang = "cn", value, onValueChange }: {
   </NoteGenSettingsSection>
 }
 
+export function NoteGenAudioSettings({ lang = "cn" }: { lang?: NoteGenReplicaLanguage }) {
+  const en = lang === "en"
+  const t = (cn: string, english: string) => en ? english : cn
+  const [speed, setSpeed] = useState(1)
+  const [stt, setStt] = useState("NoteGen STT")
+  const [dictation, setDictation] = useState("auto")
+  const select = "h-8 w-44 rounded-lg border bg-background px-2 text-sm"
+  const builtin = stt === "NoteGen STT"
+  return (
+    <NoteGenSettingsPage icon={Volume2} title={t("语音设置", "Audio settings")}>
+      <NoteGenSettingsSection title={t("文本转语音（TTS）", "Text to speech (TTS)")}>
+        <NoteGenSettingRow icon={Volume2} title={t("运行方式", "Runtime mode")}
+          description={t("自动模式优先使用所选模型，不可用时改用系统语音。", "Automatic mode falls back to the system voice if the model is unavailable.")}
+          action={<select className={select} aria-label={t("运行方式", "Runtime mode")}><option>{t("自动（推荐）", "Auto (recommended)")}</option><option>{t("仅本地", "Local only")}</option><option>{t("仅模型", "Model only")}</option></select>} />
+        <NoteGenSettingRow icon={Volume2} title={t("朗读模型", "Speech model")}
+          description={t("使用 NoteGen TTS 时，朗读文本会发送至云端。", "NoteGen TTS sends the text to the cloud.")}
+          action={<select className={select} aria-label={t("朗读模型", "Speech model")}><option>NoteGen TTS</option><option>tts-1</option></select>} />
+        <NoteGenSettingRow icon={Gauge} title={t("语速", "Speed")} action={<label className="flex items-center gap-2 tabular-nums">
+          <input type="range" className="w-32 accent-primary" min={0.5} max={2} step={0.1} value={speed} aria-label={t("语速", "Speed")} onChange={e => setSpeed(Number(e.target.value))} />
+          <span className="w-10 text-muted-foreground">{speed}x</span>
+        </label>} />
+      </NoteGenSettingsSection>
+      <NoteGenSettingsSection title={t("语音转文本（STT）", "Speech to text (STT)")}>
+        <NoteGenSettingRow icon={Mic} title={t("识别模型", "Transcription model")}
+          description={t("使用 NoteGen STT 时，录音会上传至云端转写。", "NoteGen STT uploads recordings for cloud transcription.")}
+          action={<select className={select} aria-label={t("识别模型", "Transcription model")} value={stt} onChange={e => {
+            setStt(e.target.value)
+            if (e.target.value === "NoteGen STT" && dictation === "realtime") setDictation("segmented")
+          }}><option>NoteGen STT</option><option>gpt-4o-transcribe</option></select>} />
+        <NoteGenSettingRow icon={Mic} title={t("聊天语音输入", "Chat voice input")}
+          description={t("分段识别在停顿时上传音频。取消后，已上传的音频无法撤回。", "Segmented mode uploads audio at pauses. Canceling cannot retract uploaded audio.")}
+          action={<select className={select} aria-label={t("聊天语音输入", "Chat voice input")} value={dictation} onChange={e => setDictation(e.target.value)}>
+            <option value="auto">{t("自动", "Auto")}</option>
+            {!builtin && <option value="realtime">{t("实时识别（OpenAI）", "Realtime (OpenAI)")}</option>}
+            <option value="segmented">{t("停顿分段识别", "Segment at pauses")}</option>
+            <option value="file">{t("整段转写", "Full recording")}</option>
+          </select>} />
+      </NoteGenSettingsSection>
+    </NoteGenSettingsPage>
+  )
+}
+
 function NoteGenSettingsContentReplica({ lang, section, version = NOTEGEN_REPLICA_VERSION, outlinePreferences, onOutlinePreferencesChange }: {
   lang: NoteGenReplicaLanguage
   section: NoteGenSettingSectionId
@@ -662,6 +706,7 @@ function NoteGenSettingsContentReplica({ lang, section, version = NOTEGEN_REPLIC
   outlinePreferences?: NoteGenOutlinePreferences
   onOutlinePreferencesChange?: (value: NoteGenOutlinePreferences) => void
 }) {
+  if (section === "audio") return <NoteGenAudioSettings lang={lang} />
   if (section === "ai") return <NoteGenModelSettingsReplica lang={lang} />
   if (section === "memories") return <NoteGenMemoriesSettings lang={lang} />
   if (section === "skills") return <NoteGenSkillsSettings lang={lang} />

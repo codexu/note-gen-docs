@@ -1,164 +1,39 @@
+import "./home.css"
+
+import { Suspense } from "react"
 import {
   ArrowRightIcon,
-  BrainCircuitIcon,
   CheckIcon,
-  CloudIcon,
-  DatabaseIcon,
+  ChevronDownIcon,
   DownloadIcon,
   ExternalLinkIcon,
-  FileTextIcon,
-  GitBranchIcon,
   GithubIcon,
   HeartIcon,
-  KeyRoundIcon,
   MonitorSmartphoneIcon,
-  NetworkIcon,
-  ServerIcon,
   SparklesIcon,
-  ShieldCheckIcon,
-  UsersIcon,
-  WifiOffIcon,
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
+import { GitHubStarLink } from "@/components/github-star-link"
 import { buttonVariants } from "@/components/ui/button"
 import {
   Card,
-  CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
+import { SectionHeading } from "@/components/home/section-heading"
+import { AgentExamples } from "@/components/home/agent-examples"
+import { LocalSync } from "@/components/home/local-sync"
 import { NoteGenDemo } from "@/components/home/note-gen-demo"
+import { ModelSection } from "@/components/home/model-section"
 import { PluginSection } from "@/components/home/plugin-section"
-import { providerReferrals } from "@/data/provider-referrals"
+import { getContributorRoster } from "@/lib/github-data"
+import { getModelProviders } from "@/lib/model-providers"
 import { cn } from "@/lib/utils"
-import { AIHUBMIX_SHARE_URL } from "@/src/config/providers"
 
+import HomeContributors from "./contributors"
 import HomeFooter from "./footer"
-
-const capabilitiesCn = [
-  {
-    icon: BrainCircuitIcon,
-    title: "Agent 使用你的知识",
-    description: "自动检索本地笔记、理解图片与当前文档，在授权后完成多步骤任务。",
-    items: ["Agentic RAG 自动检索", "联网搜索与图片理解", "长期记忆、Skills 与 MCP"],
-  },
-  {
-    icon: NetworkIcon,
-    title: "画布连接你的思路",
-    description: "自由摆放材料、梳理关系、绘制流程，并让 AI 根据数据生成图表。",
-    items: ["无限画布与多种节点", "AI 图表与 Mermaid", "桌面端与移动端支持"],
-  },
-  {
-    icon: ShieldCheckIcon,
-    title: "普通文件长期保存",
-    description: "最终留下标准 Markdown 与本地附件，不把你的知识锁在专有格式里。",
-    items: ["本地优先，无需登录", "完整文件管理与源码模式", "Git、对象存储或自己的网盘"],
-  },
-]
-
-const casesCn = [
-  ["会议碎片", "会议纪要", "语音与临时笔记"],
-  ["每日记录", "周报与总结", "按时间和标签整理"],
-  ["链接与 PDF", "调研文章", "检索并引用已有材料"],
-  ["零散灵感", "画布与关系图", "把抽象想法可视化"],
-]
-
-const capabilitiesEn = [
-  {
-    icon: BrainCircuitIcon,
-    title: "An agent that uses your knowledge",
-    description: "Search local notes, understand images and the active document, then complete multi-step work with permission.",
-    items: ["Agentic RAG retrieval", "Web search and image understanding", "Memory, Skills, and MCP"],
-  },
-  {
-    icon: NetworkIcon,
-    title: "A canvas for connected thinking",
-    description: "Arrange material freely, map relationships, draw flows, and generate diagrams from data with AI.",
-    items: ["Infinite canvas and multiple node types", "AI diagrams and Mermaid", "Desktop and mobile support"],
-  },
-  {
-    icon: ShieldCheckIcon,
-    title: "Plain files for the long term",
-    description: "Keep standard Markdown and local attachments without locking your knowledge into a proprietary format.",
-    items: ["Local first, no login required", "File management and source mode", "Git, object storage, or your cloud drive"],
-  },
-]
-
-const casesEn = [
-  ["Meeting fragments", "Meeting notes", "Voice and quick notes"],
-  ["Daily records", "Weekly reviews", "Organized by time and tags"],
-  ["Links and PDFs", "Research articles", "Retrieve and cite existing material"],
-  ["Loose ideas", "Canvas and maps", "Make abstract thoughts visible"],
-]
-
-const syncOptions = [
-  { name: "GitHub", icon: GithubIcon },
-  { name: "Gitee", icon: GitBranchIcon },
-  { name: "GitLab", icon: GitBranchIcon },
-  { name: "Gitea", icon: GitBranchIcon },
-  { name: "S3", icon: DatabaseIcon },
-  { name: "WebDAV", icon: ServerIcon },
-  { name: "cloudDrive", icon: CloudIcon },
-]
-
-const supporters = {
-  cn: [
-    {
-      name: "硅基流动",
-      description: "为项目提供模型服务支持。",
-      href: "https://cloud.siliconflow.cn/i/O2ciJeZw",
-      icon: providerReferrals[0].icon,
-    },
-    {
-      name: "AIHubMix",
-      description: "为项目提供赞助模型服务支持。",
-      href: AIHUBMIX_SHARE_URL,
-      icon: "https://aihubmix.com/favicon.ico?v=2",
-    },
-    {
-      name: "PackyCode",
-      description: "统一 API 接入主流大模型，提供 Codex、Claude Code 专属通道。",
-      href: "https://www.packyapi.ai/register?aff=NqBq",
-      icon: providerReferrals[1].icon,
-    },
-    {
-      name: "无限星河",
-      description: "兼容 OpenAI 接口，支持多模态与知识库能力。",
-      href: "https://www.infistar.cc/register?aff=G55F2Z5Q&ref_source=link",
-      icon: providerReferrals[2].icon,
-    },
-  ],
-  en: [
-    {
-      name: "SiliconFlow",
-      description: "Provides model service support for the project.",
-      href: "https://cloud.siliconflow.cn/i/O2ciJeZw",
-      icon: providerReferrals[0].icon,
-    },
-    {
-      name: "AIHubMix",
-      description: "Sponsors model services for the project.",
-      href: AIHUBMIX_SHARE_URL,
-      icon: "https://aihubmix.com/favicon.ico?v=2",
-    },
-    {
-      name: "PackyCode",
-      description: "Unified API access to leading AI models, with dedicated Codex and Claude Code routes.",
-      href: "https://www.packyapi.ai/register?aff=NqBq",
-      icon: providerReferrals[1].icon,
-    },
-    {
-      name: "Infistar.cc",
-      description: "OpenAI-compatible model services supporting NoteGen, with multimodal and knowledge base capabilities.",
-      href: "https://www.infistar.cc/register?aff=G55F2Z5Q&ref_source=link",
-      icon: providerReferrals[2].icon,
-    },
-  ],
-} as const
 
 const acknowledgedPartners = {
   cn: [
@@ -184,313 +59,145 @@ const acknowledgedPartners = {
 export default function HomeLanding({ lang }: { lang: "cn" | "en" }) {
   const isEnglish = lang === "en"
   const text = (cnText: string, enText: string) => isEnglish ? enText : cnText
-  const capabilities = isEnglish ? capabilitiesEn : capabilitiesCn
-  const cases = isEnglish ? casesEn : casesCn
-  const projectSupporters = supporters[lang]
+  const questions = [
+    {
+      question: text("需要注册账号吗？", "Do I need an account?"),
+      answer: text(
+        "无需注册或登录，打开 NoteGen 就能记录和写作。官方同步目前仅供体验和测试，不保证服务稳定或持续可用。",
+        "You can start taking notes in NoteGen without signing up or signing in. NoteGen Sync is currently available for testing only. We can’t guarantee its reliability or continued availability."
+      ),
+    },
+    {
+      question: text("用 AI 要付费吗？需要 API Key 吗？", "Does AI cost extra? Do I need an API key?"),
+      answer: text(
+        "内置的免费模型可以直接用，不用填写 API Key。接入其他在线模型时，通常需要提供自己的 API Key，费用由服务商决定。",
+        "You can use the built-in free models without an API key. Other online providers usually require your own key and may charge for usage."
+      ),
+    },
+    {
+      question: text("用 AI 整理笔记时，哪些内容会发出去？", "What gets shared when I use AI?"),
+      answer: text(
+        "使用在线模型（包括内置免费模型）时，模型服务商会收到你的指令和相关内容，例如选中的文字、图片或录音。使用知识库问答时，检索到的笔记片段也可能发给你配置的服务。",
+        "When you use an online model, including a free built-in one, the provider receives your prompt and relevant content such as selected text, images, or audio. Knowledge base queries may also share matching note excerpts with the services you configure."
+      ),
+      link: { href: `/${lang}/docs/privacy`, label: text("查看隐私与数据说明", "Read about privacy and data") },
+    },
+  ]
   const projectAcknowledgedPartners = acknowledgedPartners[lang]
   return (
-    <main className="min-h-screen bg-background text-foreground">
-      <section id="top" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-        <div className="mx-auto flex max-w-4xl flex-col items-center gap-6 text-center">
-          <Badge variant="outline">
-            <span className="size-1.5 rounded-full bg-foreground" />
-            {text("开源 · 跨平台 · AI 知识工作台", "Open source · Cross-platform · AI knowledge workspace")}
+    <main className="notegen-home min-h-screen bg-background text-foreground">
+      <section id="top" className="home-bounds home-rails px-4 py-20 sm:px-6 sm:py-28">
+        <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 text-center">
+          <Badge variant="outline" className="bg-muted/30 px-3 py-1.5 text-muted-foreground sm:text-sm">
+            {text("跨平台 AI 笔记软件", "AI note-taking app")}
           </Badge>
           <div className="flex flex-col gap-5">
             <h1 className="text-balance text-5xl font-semibold tracking-tight sm:text-7xl">
-              {text("先记录，再整理。", "Capture first, organize later.")}
+              {text("先记录，再整理", "Capture first, organize later.")}
             </h1>
             <p className="mx-auto max-w-3xl text-balance text-lg leading-8 text-muted-foreground sm:text-xl">
               {text(
-                "随手留下文字、语音和资料，再用 AI 整理、连接并创作成笔记、文章、图表与画布。",
-                "Capture text, voice, and source material, then use AI to organize, connect, and turn it into notes, articles, diagrams, and canvases."
+                "记下文字、语音和截图，让 AI 帮你整理成笔记。",
+                "Turn text, voice memos, and screenshots into notes with AI."
               )}
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <a
               href={`/${lang}/download`}
-              className={cn(buttonVariants({ size: "lg" }), "min-w-36")}
+              className={cn(buttonVariants({ size: "lg" }), "min-w-48")}
             >
-              {text("下载 NoteGen", "Download free")}
+              {text("免费下载 NoteGen", "Download free")}
               <ArrowRightIcon data-icon="inline-end" />
             </a>
-            <a
-              href={`/${lang}/donate`}
-              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "min-w-36")}
-            >
-              <HeartIcon data-icon="inline-start" className="text-pink-500" />
-              {text("支持开源项目", "Support the project")}
-            </a>
+            <GitHubStarLink variant="hero" />
           </div>
-          <p className="text-sm font-medium text-foreground">
-            {text(
-              "无订阅、无需登录，所有核心功能免费使用。",
-              "No subscription or account. All core features are free."
-            )}
-          </p>
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <MonitorSmartphoneIcon />
-            Windows · macOS · Linux · Android · iOS
-          </p>
-        </div>
-
-        <div className="mx-auto mt-20 max-w-7xl">
-          <NoteGenDemo lang={lang} />
-        </div>
-      </section>
-
-      <section id="features" className="scroll-mt-14 border-t">
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          <SectionHeading
-            badge={text("需要时足够强大", "Powerful when needed")}
-            title={text("AI、画布和 Markdown，服务于同一条工作流。", "AI, canvas, and Markdown in one workflow.")}
-            description={text("日常记录保持简单，复杂能力只在你需要时出现。", "Daily capture stays simple; advanced tools appear when you need them.")}
-          />
-          <div className="mt-12 grid gap-4 lg:grid-cols-3">
-            {capabilities.map((capability) => (
-              <Card key={capability.title}>
-                <CardHeader>
-                  <div className="mb-4 flex size-10 items-center justify-center rounded-lg bg-secondary">
-                    <capability.icon className="size-5" />
-                  </div>
-                  <CardTitle className="text-xl">{capability.title}</CardTitle>
-                  <CardDescription className="leading-6">{capability.description}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-3">
-                  {capability.items.map((item) => (
-                    <div key={item} className="flex items-center gap-2 text-sm">
-                      <CheckIcon className="size-4 text-muted-foreground" />
-                      {item}
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="privacy" className="border-y bg-primary text-primary-foreground">
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          <div className="flex max-w-4xl flex-col gap-6">
-            <Badge variant="secondary">{text("数据所有权", "Data ownership")}</Badge>
-            <h2 className="text-balance text-4xl font-semibold tracking-tight sm:text-6xl">
-              {text("你的笔记，始终在你手里。", "Your notes stay in your hands.")}
-            </h2>
-            <p className="max-w-3xl text-lg leading-8 text-primary-foreground/70">
-              {text(
-                "笔记和附件默认保存在本机。需要跨设备时，可以连接 Git、对象存储或自己的网盘，也可以自托管 NoteGen Server，让同步服务和数据都由你掌控。",
-                "Notes and attachments stay on your device by default. Sync through Git, object storage, or your own cloud drive, or self-host NoteGen Server to keep both the sync service and your data under your control."
-              )}
+          <div className="flex flex-col items-center gap-4">
+            <ul className="grid grid-cols-2 gap-x-5 gap-y-1.5 text-sm font-medium sm:flex">
+              {[
+                text("无需登录", "No sign-in"),
+                text("本地优先", "Local-first"),
+                text("免费开源", "Free & open source"),
+                text("无广告", "Ad-free"),
+              ].map(benefit => (
+                <li key={benefit} className="flex items-center gap-1.5">
+                  <CheckIcon aria-hidden className="size-4 shrink-0" />
+                  {benefit}
+                </li>
+              ))}
+            </ul>
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <MonitorSmartphoneIcon aria-hidden className="size-4 shrink-0" />
+              Windows · macOS · Linux · Android · iOS
             </p>
           </div>
-
-          <Card className="mt-12 grid gap-0 overflow-hidden py-0 shadow-xl lg:grid-cols-[0.8fr_1.2fr]">
-            <CardHeader className="flex flex-col justify-between gap-10 border-b p-6 sm:p-8 lg:border-r lg:border-b-0 lg:p-10">
-              <div className="flex flex-col gap-6">
-                <div className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                  <ShieldCheckIcon className="size-6" />
-                </div>
-                <div className="flex flex-col gap-3">
-                  <CardDescription>NoteGen Workspace</CardDescription>
-                  <CardTitle className="text-2xl">
-                    {text("默认保存在本地", "Stored locally by default")}
-                  </CardTitle>
-                  <CardDescription className="max-w-md text-base leading-7">
-                    {text(
-                      "没有网络也能继续记录、浏览和写作。笔记始终是标准文件，不依赖 NoteGen 才能打开。",
-                      "Keep capturing, browsing, and writing without a network connection. Your notes stay as standard files readable without NoteGen."
-                    )}
-                  </CardDescription>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { icon: FileTextIcon, label: text("标准 Markdown", "Standard Markdown") },
-                  { icon: WifiOffIcon, label: text("离线可用", "Works offline") },
-                  { icon: KeyRoundIcon, label: text("无需登录", "No account") },
-                ].map((item) => (
-                  <Badge key={item.label} variant="outline" className="gap-2 px-3 py-1.5">
-                    <item.icon />
-                    {item.label}
-                  </Badge>
-                ))}
-              </div>
-            </CardHeader>
-
-            <CardContent className="flex flex-col gap-6 p-6 sm:p-8 lg:p-10">
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                <div className="flex flex-col gap-2">
-                  <CardDescription>{text("需要时开启", "Connect when needed")}</CardDescription>
-                  <CardTitle className="text-2xl">
-                    {text("同步到你选择的位置", "Sync to a location you choose")}
-                  </CardTitle>
-                </div>
-                <a
-                  href={`/${lang}/docs/settings/sync`}
-                  className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-fit")}
-                >
-                  {text("同步说明", "Sync guide")}
-                  <ArrowRightIcon data-icon="inline-end" />
-                </a>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {syncOptions.map((option) => (
-                  <Card
-                    key={option.name}
-                    className={cn(
-                      "min-h-28 gap-0 py-0 shadow-none",
-                      option.name === "cloudDrive" && "col-span-2"
-                    )}
-                  >
-                    <CardHeader className="flex h-full flex-col justify-between gap-6 p-4 sm:p-5">
-                      <div className="flex size-9 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
-                        <option.icon className="size-4" />
-                      </div>
-                      <CardTitle className="text-sm leading-5">
-                        {option.name === "cloudDrive"
-                          ? text("网盘同步（OneDrive、iCloud Drive）", "Cloud-drive sync (OneDrive, iCloud Drive)")
-                          : option.name}
-                      </CardTitle>
-                    </CardHeader>
-                  </Card>
-                ))}
-              </div>
-              <Separator />
-              <div className="flex flex-col items-start gap-3">
-                <h3 className="flex items-center gap-2 font-semibold">
-                  <ServerIcon className="size-4" />
-                  {text("部署自己的同步服务", "Run your own sync server")}
-                </h3>
-                <p className="text-sm leading-6 text-muted-foreground">
-                  {text(
-                    "自托管 NoteGen Server，在自己的服务器上同步笔记、开展团队协作，数据库与附件由你管理。",
-                    "Self-host NoteGen Server to sync notes and collaborate on your own server, with the database and attachments managed by you."
-                  )}
-                </p>
-                <a href={`/${lang}/docs/self-hosted`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                  {text("了解自托管方案", "Explore self-hosting")}
-                  <ArrowRightIcon data-icon="inline-end" />
-                </a>
-              </div>
-            </CardContent>
-          </Card>
         </div>
       </section>
+
+      <NoteGenDemo lang={lang} />
+
+      <section id="use-cases" className="scroll-mt-14 border-t">
+        <div className="home-bounds">
+          <SectionHeading
+            title={text("Agent 能帮你做什么？", "What can Agent do for you?")}
+            description={text("直接提问，让 Agent 查找相关笔记、生成数据看板，或定时汇总新反馈。", "Ask Agent to find relevant notes, build a dashboard or schedule a feedback digest.")}
+          />
+          <AgentExamples lang={lang} />
+        </div>
+      </section>
+
+      <section id="privacy" className="home-storage scroll-mt-14 border-t">
+        <div className="home-bounds">
+          <LocalSync lang={lang} />
+        </div>
+      </section>
+
+      <ModelSection lang={lang} />
 
       <PluginSection lang={lang} />
 
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-        <SectionHeading
-          badge={text("使用场景", "Use cases")}
-          title={text("让零散素材，走向清晰结果。", "Turn scattered material into clear results.")}
-          description={text("先保存真实发生的内容，再决定它最终应该成为什么。", "Capture what happened first, then decide what it should become.")}
-        />
-        <Card className="mt-12">
-          <CardContent className="flex flex-col">
-            {cases.map(([from, to, note], index) => (
-              <div key={from}>
-                {index > 0 && <Separator />}
-                <div className="grid gap-3 py-5 sm:grid-cols-[1fr_auto_1fr_1fr] sm:items-center">
-                  <span className="text-muted-foreground">{from}</span>
-                  <ArrowRightIcon className="hidden size-4 text-muted-foreground sm:block" />
-                  <strong>{to}</strong>
-                  <span className="text-sm text-muted-foreground">{note}</span>
+      <section id="faq" className="scroll-mt-14 border-t">
+        <div className="home-bounds grid lg:grid-cols-[1fr_2fr]">
+          <SectionHeading
+            title={text("常见问题", "FAQ")}
+            description={text("了解账号、费用和数据隐私。", "Accounts, pricing and privacy.")}
+          />
+          <div className="home-rails home-inset divide-y border-t py-3 lg:border-t-0 lg:py-6">
+            {questions.map(({ question, answer, link }) => (
+              <details key={question} className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-medium [&::-webkit-details-marker]:hidden">
+                  {question}
+                  <ChevronDownIcon className="size-5 shrink-0 group-open:rotate-180" />
+                </summary>
+                <div className="pb-6 leading-7 text-muted-foreground">
+                  <p>{answer}</p>
+                  {link && <a href={link.href} className="mt-2 inline-block text-foreground underline underline-offset-4">{link.label}</a>}
                 </div>
-              </div>
+              </details>
             ))}
-          </CardContent>
-        </Card>
-      </section>
-
-      <section className="border-t">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-4 py-20 sm:px-6 lg:flex-row lg:items-center">
-          <div className="flex max-w-2xl flex-col gap-3">
-            <Badge variant="secondary" className="w-fit">
-              {text("现在开始", "Get started")}
-            </Badge>
-            <h2 className="text-3xl font-semibold tracking-tight sm:text-5xl">
-              {text("先把下一条想法留下。", "Capture your next thought.")}
-            </h2>
-            <p className="text-muted-foreground">
-              {text(
-                "灵感不会一直等你。",
-                "Ideas do not wait."
-              )}
-            </p>
           </div>
-          <a
-            href={`/${lang}/download`}
-            className={cn(buttonVariants({ size: "lg" }), "min-w-40")}
-          >
-            <DownloadIcon data-icon="inline-start" />
-            {text("下载 NoteGen", "Download NoteGen")}
-          </a>
         </div>
       </section>
 
       <section className="border-t bg-muted/20">
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
+        <div className="home-bounds">
           <SectionHeading
-            badge={text("支持与贡献", "Supporters and contributors")}
-            title={text("每一次支持，都让 NoteGen 能继续维护。", "Every contribution helps keep NoteGen maintained.")}
-            description={text(
-              "感谢赞助商对项目的支持，也感谢参与代码、文档、翻译、测试和问题反馈的每一位贡献者。",
-              "Thanks to the sponsors supporting the project, and to everyone contributing code, docs, translations, testing, and feedback."
-            )}
+            title={text("感谢每一位支持者和贡献者", "Thanks to our supporters and contributors")}
+            description={text("从提供模型服务到提交代码，大家一起让 NoteGen 变得更好。", "Meet the people who contribute code and the partners who provide services for NoteGen.")}
           />
 
-          <div className="mt-12 flex flex-col gap-4">
-            <div className="flex items-center gap-3">
-              <Badge variant="outline">{text("赞助商", "Sponsors")}</Badge>
-              <p className="text-sm text-muted-foreground">
-                {text("感谢以下伙伴对 NoteGen 的支持。", "Thanks to these partners for supporting NoteGen.")}
-              </p>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {projectSupporters.map((supporter) => (
-                <a
-                  key={supporter.name}
-                  href={supporter.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block rounded-xl transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                >
-                  <Card className="h-full gap-4 py-4">
-                    <CardHeader className="gap-3 px-4">
-                      <CardTitle className="flex items-center gap-2">
-                        <img
-                          src={supporter.icon}
-                          alt=""
-                          className="size-8 shrink-0 rounded-lg border bg-background object-contain p-1"
-                        />
-                        {supporter.name}
-                      </CardTitle>
-                      <CardAction className="row-span-1 self-center">
-                        <ExternalLinkIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-                      </CardAction>
-                      <CardDescription className="col-span-2 leading-6">{supporter.description}</CardDescription>
-                    </CardHeader>
-                  </Card>
-                </a>
-              ))}
-            </div>
-          </div>
+          <Suspense fallback={null}>
+            <Sponsors lang={lang} />
+          </Suspense>
 
-          <Card className="mt-8">
-            <CardHeader className="gap-3">
+          <Card className="home-rule home-rails home-pad rounded-none border-0 bg-transparent ring-0 shadow-none">
+            <CardHeader className="gap-3 px-0">
               <CardTitle className="flex items-center gap-2 text-xl">
                 <SparklesIcon className="size-5 text-muted-foreground" aria-hidden="true" />
                 {text("特别鸣谢", "Special thanks")}
               </CardTitle>
-              <CardDescription className="leading-6">
-                {text("感谢与 NoteGen 一路同行的伙伴。", "Thanks to the partners who have been part of NoteGen’s journey.")}
-              </CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
+            <CardContent className="px-0 flex flex-wrap gap-2">
               {projectAcknowledgedPartners.map((partner) => (
                 <a
                   key={partner.name}
@@ -507,49 +214,46 @@ export default function HomeLanding({ lang }: { lang: "cn" | "en" }) {
             </CardContent>
           </Card>
 
-          <Card className="mt-8 overflow-hidden">
-            <CardHeader className="gap-3">
-              <div className="flex items-center gap-2">
-                <UsersIcon className="size-5 text-muted-foreground" />
-                <CardTitle className="text-xl">{text("开源贡献者", "Open source contributors")}</CardTitle>
-              </div>
-              <CardDescription className="leading-6">
-                {text(
-                  "感谢每一位提交问题、分享想法、改进翻译、补充文档和贡献代码的人。",
-                  "Thanks to everyone who reports issues, shares ideas, improves translations, writes documentation, and contributes code."
-                )}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-6">
-              <a
-                href="https://github.com/codexu/note-gen/graphs/contributors"
-                target="_blank"
-                rel="noreferrer"
-                className="w-fit max-w-full rounded-lg outline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label={text("在 GitHub 查看 NoteGen 贡献者", "View NoteGen contributors on GitHub")}
-              >
-                <img
-                  src="https://contrib.rocks/image?repo=codexu/note-gen"
-                  alt={text("NoteGen 开源贡献者", "NoteGen open source contributors")}
-                  className="max-w-full"
-                />
+          <section className="home-rule home-rails home-pad flex flex-col gap-6">
+            <Suspense fallback={<HomeContributors lang={lang} contributors={[]} />}>
+              <ContributorRoster lang={lang} />
+            </Suspense>
+            <div className="flex flex-wrap gap-3">
+              <a href="https://github.com/codexu/note-gen" target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                <GithubIcon data-icon="inline-start" />
+                {text("查看 GitHub 项目", "View on GitHub")}
               </a>
-              <div className="flex flex-wrap gap-3">
-                <a href="https://github.com/codexu/note-gen" target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                  <GithubIcon data-icon="inline-start" />
-                  {text("查看 GitHub 项目", "View on GitHub")}
-                </a>
-                <a href={`/${lang}/docs/contributing`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                  {text("贡献指南", "Contribution guide")}
-                  <ArrowRightIcon data-icon="inline-end" />
-                </a>
-                <a href={`/${lang}/donate`} className={buttonVariants({ size: "sm" })}>
-                  <HeartIcon data-icon="inline-start" />
-                  {text("支持 NoteGen", "Support NoteGen")}
-                </a>
-              </div>
-            </CardContent>
-          </Card>
+              <a href={`/${lang}/docs/contributing`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                {text("贡献指南", "Contribution guide")}
+                <ArrowRightIcon data-icon="inline-end" />
+              </a>
+              <a href={`/${lang}/donate`} className={buttonVariants({ size: "sm" })}>
+                <HeartIcon data-icon="inline-start" />
+                {text("支持 NoteGen", "Support NoteGen")}
+              </a>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section className="border-t">
+        <div className="home-bounds home-inset flex flex-col items-start justify-between gap-8 py-16 lg:flex-row lg:items-center">
+          <div className="flex max-w-2xl flex-col gap-3">
+            <h2 className="text-3xl font-semibold tracking-tight sm:text-5xl">
+              {text("开始使用 NoteGen", "Get started with NoteGen")}
+            </h2>
+            <a href={`/${lang}/docs/guides/first-note`} className="inline-flex w-fit items-center gap-2 text-base leading-relaxed text-muted-foreground hover:underline sm:text-lg">
+              {text("跟着入门指南，把零散记录整理成第一篇笔记。", "Follow the guide to turn your first entries into a note.")}
+              <ArrowRightIcon className="size-4" />
+            </a>
+          </div>
+          <a
+            href={`/${lang}/download`}
+            className={cn(buttonVariants({ size: "lg" }), "min-w-40")}
+          >
+            <DownloadIcon data-icon="inline-start" />
+            {text("下载 NoteGen", "Download NoteGen")}
+          </a>
         </div>
       </section>
 
@@ -558,20 +262,85 @@ export default function HomeLanding({ lang }: { lang: "cn" | "en" }) {
   )
 }
 
-function SectionHeading({
-  badge,
-  title,
-  description,
-}: {
-  badge: string
-  title: string
-  description: string
-}) {
+async function ContributorRoster({ lang }: { lang: "cn" | "en" }) {
+  const contributors = await getContributorRoster().catch((error) => {
+    console.warn("[home] Unable to load GitHub contributors", error)
+    return []
+  })
+  return <HomeContributors lang={lang} contributors={contributors} />
+}
+
+// Homepage partnerships are managed separately from the client's sponsored badge.
+const homepageSponsors = [
+  { key: "siliconflow" },
+  { key: "aihubmix" },
+  { key: "packycode", fallbackPromotion: "2折" },
+  { key: "nftai" },
+  { key: "infistar", fallbackPromotion: "送$10" },
+  { key: "qiuqiutoken" },
+]
+
+const englishPromotions = new Map([
+  ["2折", "80% off"],
+  ["注册赠¥2.88", "¥2.88 sign-up credit"],
+  ["送$10", "$10 credit"],
+])
+
+async function Sponsors({ lang }: { lang: "cn" | "en" }) {
+  const data = await getModelProviders().catch((error) => {
+    console.warn("[home] Unable to load sponsors", error)
+    return null
+  })
+  if (!data) return null
+
+  const isEnglish = lang === "en"
+  const sponsors = homepageSponsors.flatMap(({ key, fallbackPromotion }) => {
+    const provider = data.providers.find((item) => item.key === key)
+    if (!provider?.apiKeyUrl) return []
+
+    const promotion = provider.promotion ?? fallbackPromotion
+    return [{
+      ...provider,
+      title: !isEnglish && key === "infistar" && provider.title === "Infistar" ? "无限星河" : provider.title,
+      promotion: isEnglish && promotion ? englishPromotions.get(promotion) ?? promotion : promotion,
+    }]
+  })
+  if (!sponsors.length) return null
+
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
-      <Badge variant="secondary" className="w-fit">{badge}</Badge>
-      <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-5xl">{title}</h2>
-      <p className="text-lg leading-8 text-muted-foreground">{description}</p>
+    <div className="home-rule home-rails home-pad flex flex-col gap-4">
+      <Badge variant="outline">{isEnglish ? "Sponsors" : "赞助商"}</Badge>
+      <div className="-mx-2 grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+        {sponsors.map((sponsor) => (
+          <a
+            key={sponsor.key}
+            href={sponsor.apiKeyUrl}
+            target="_blank"
+            rel="noreferrer sponsored"
+            className="group flex min-w-0 items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {sponsor.icon && (
+              <img
+                src={sponsor.icon}
+                alt=""
+                className="size-8 shrink-0 rounded-lg border bg-background object-contain p-1"
+              />
+            )}
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-semibold">{sponsor.title}</span>
+              {sponsor.promotion && (
+                <Badge variant="secondary" className="max-w-full whitespace-normal">
+                  {sponsor.promotion}
+                </Badge>
+              )}
+            </span>
+            <ExternalLinkIcon
+              className="ml-auto size-4 shrink-0 text-muted-foreground/60 transition-colors group-hover:text-foreground group-focus-visible:text-foreground"
+              aria-hidden="true"
+            />
+          </a>
+        ))}
+      </div>
     </div>
   )
 }

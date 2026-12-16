@@ -36,7 +36,7 @@ export function NoteGenChatPopover({ anchor, owner, width = 320, side = "top", c
       const menuWidth = Math.min(matchAnchorWidth ? target.width / scaleX - 8 : width, availableWidth)
       const x = (target.left - bounds.left) / scaleX - root.clientLeft + root.scrollLeft
       const y = (target.top - bounds.top) / scaleY - root.clientTop + root.scrollTop
-      const naturalHeight = panel.current?.scrollHeight ?? 400
+      const naturalHeight = panel.current ? panel.current.scrollHeight + 2 : 400
       const menuHeight = Math.min(naturalHeight, Math.max(1, root.clientHeight - 16), maxHeight)
       let left = matchAnchorWidth ? x + 4 : x
       let top = y - menuHeight - (matchAnchorWidth ? 6 : 8)

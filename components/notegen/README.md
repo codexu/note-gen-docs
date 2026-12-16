@@ -2,6 +2,24 @@
 
 This folder contains style-only, code-native replicas for documentation and marketing pages. They do not connect to NoteGen stores, Tauri, databases, file APIs, or AI services.
 
+## Desktop examples · 2026-12-15
+
+The default display version follows NoteGen 0.41.0 (`5247db20`). Open `/cn/components#recent` or `/en/components#recent` for the eight interactive examples. Import from `@/components/notegen` and set `lang` to `cn` or `en`. Each example keeps its changes in memory.
+
+| Component | Entry points and state |
+| --- | --- |
+| `NoteGenConversationHistory` | Mount with `initialScope` set to `history`, `scheduled` or `archive`. The Agent panel keeps the list and selection between openings via `conversations`, `initialId`, `onChange` and `onOpen`. |
+| `NoteGenConversationSchedule` | Use `initialState` of `create`, `enabled`, `paused` or `result`. Pass `defaultSaveOpen={false}` to start with the save location collapsed. The sample clock is fixed at 2026-12-15 08:00. Manual runs and next-run previews use separate timestamps. |
+| `NoteGenChatVoiceInput` | Control `phase` with `onPhaseChange` and receive sample text via `onTranscript`. The shared composer accepts `initialVoicePhase`, `voiceTranscript` and optional `openContent` for automatic linking. |
+| `NoteGenAudioSettings` | Open directly or via the audio section of settings to switch voice and transcription options. |
+| `NoteGenDiskReload` | Start in `changed`, `empty`, `reloaded`, `file` or `folder`. Right-click the file, directory or editor tab. `onCopyPath` receives a sample path. |
+| `NoteGenMcpHost` | Use `initialHost` and `onChange` to preview the listen address in MCP settings. |
+| `NoteGenWikiWorkspace` | Open via the desktop Wiki button or mount with `initialState` of `complete`, `paused`, `issues` or `topic`. |
+
+The examples use fixed text, files and graph nodes. They never record audio, schedule background jobs, write to the clipboard or disk, or change a network listener.
+
+For a scripted demo, pass `{ phase, elapsed }` to the desktop composer's `voicePlayback` or the mobile `NoteGenMobileComposerActions` component's `playback`. Elapsed time is in milliseconds since recording started. Supply the draft through the composer value. Omit the playback prop to use the interactive microphone. The homepage uses the same clock for the pointer, waveform and active substep.
+
 ## Shared shell update · 2026-10-27
 
 Source baseline: `750cd7383317471d2d45d05efacf63e60d767e52` (committed version 0.39.0). `replica-baseline.ts` owns the display version; the application's uncommitted 0.39.1 version is not used as a release claim. Settings detail, full settings, settings dialogs and the desktop scene accept an optional `version` for historical fixtures.
@@ -229,6 +247,7 @@ Source baseline remains `750cd7383317471d2d45d05efacf63e60d767e52` (committed 0.
 - `chat-overlay.tsx` anchors menus inside the closest replica frame/release body/chat boundary. It accounts for ancestor scaling, bounds menus to that container, flips nested panels and observes resize. Resource/skill/command menus match the composer width. Escape/outside pointer closes local menus; arrow keys/Enter select context. Markup is also present before client positioning for static export. Videos can pass `menuPosition/toolPosition` relative to the composer for explicit static geometry; none of this has been screenshot-verified.
 - `NoteGenExecutionTimeline` accepts typed `events`, controlled outer/group/event expansion, status, fixed durations/token counts and context. Adjacent completed tools group; active tools, approval, question, model text and errors stay separate. Active host interactions force expansion. Params/results/summary expand locally. `onInteraction` reports display decisions. A stopped trace exposes Continue only when a caller supplies `onResume`. No live elapsed timer is created.
 - `NoteGenApprovalPanel` supports conditional conversation approval, once/cancel decisions, always-visible warnings, collapsed parameters, approved/cancelled/expired and read-only history. `NoteGenQuestionPanel` supports single-choice immediate advance, explicit multi-choice completion, question numbers, descriptions, cancellation and recorded answers. Use a new React key for a new request, matching the host's request-ID boundary. Inputs are typed display data, not a JSON/runtime renderer.
+- `NoteGenAgentPanel.messageOverlay` can cover the message list during a typing demo. The underlying response determines the final height, keeping the input in place.
 - `NoteGenAgentPanel` now composes these shared pieces. Desktop homepage/doc previews use it; Skills workspaces, MCP records and folder-reference releases reuse the composer/timeline. Existing `NoteGenAgentComposer`, `NoteGenExecutionTimeline`, `NoteGenToolCall`, `NoteGenThinkingBlock`, `NoteGenAgentApproval`, Skill candidate/install and note-update approval exports/props remain available. Legacy DOM classes and text-node geometry are not a frozen video API: use the current `data-chat-*`, `data-skill-input`, `data-skill-action`, state props and new shared markup when regenerating captures.
 - Skills scenes add `trace`, `question`, `composerProps`, `loadingRotation` and workspace `activeStateId` while retaining old tool/approval/selection data. An old `confirmation: ReactNode` is displayed inline; its caller continues to own its lifecycle. Structured `trace.approval/question` can update recorded outcomes locally. `iconAnimation="timeline"` disables independent loader clocks; supply the state's `loadingRotation` to animate deterministically. Reduced-motion stops shared spinners and title shimmer.
 - `NoteGenChatFeatureScene` provides fixed add, commands, resources, skills, tools/model/MCP, permission, running, approval, questions, history, stopped and failed fixtures. Gallery also covers warning/session approval, second-question multi-select, cancelled answers, disabled Skills, loading, empty context and missing model. Existing MDX registration of `NoteGenDocPreview` now accepts `<NoteGenDocPreview kind="chat" scene="approval" />` (with optional `lang="en"`). No new global MDX symbol is required.
@@ -313,3 +332,15 @@ Source baseline: NoteGen `83eadd299bd22e3562ed3b8e87b84a912546fc6c`, committed a
 Gallery adds fixed tools/model/prompt/MCP/Add/resource/Skill/command/permission states plus missing model, unsupported reasoning, next-turn model, empty/connecting MCP, disabled Skills, loading and all-added fixtures. Chinese and English chat documentation both include an interactive tools-drawer preview. No real NoteGen screenshot was available for this batch.
 
 Manual acceptance pending: in the homepage phone, open Tools before autoplay completes, select a model/prompt, adjust reasoning, toggle MCP and confirm autoplay does not navigate away. Close nested and main drawers by backdrop/Escape; inspect focus restoration. Try Add → resource/Skill and typing `@`/`/`, choose and remove references, and verify the explicit Skill picker remains Skill-only while typing. Repeat on the Chinese and English documentation phones and gallery fixtures, including no-model, unsupported, connecting, empty, loading and all-added states. Compare at the same phone dimensions, platform, theme, safe area and scale against the real app; inspect long labels, keyboard focus, overlap with dock/status bar, dark homepage theme and reduced-motion/video capture. The fake attachment fixtures and manual send do not write data. No tests, lint, type check, build, server startup, browser playback or screenshot comparison were run.
+
+### 首页写作与看板
+
+`NoteGenEditorSummary` 通过 `phase` 和 `text` 展示桌面编辑器输入 `/ai`、选择总结、生成正文、高亮待确认文本和接受后的段落。首页在 `workflow-playback.tsx` 中控制时序，组件不调用模型或写入文件。
+
+`NoteGenAgentPanel` 的 `answerOnlyInteractive` 可在演示中停用会话导航、提问气泡和输入区，隐藏消息操作，保留回答中的交互。首页的 Agent 板块直接展示资料检索结果、数据看板和已完成的定时任务（`scheduled-result`）。`SearchReport` 用 `NoteGenChatResponse` 的图片预览展示趋势图，用标签页和表格展示同一组验收数据。
+
+### 首页本地存储与同步
+
+`NoteGenMobileWriting` 可接收 `children` 和 `characterCount`，未传入时仍展示原来的用户反馈笔记。首页的 `LocalSync` 使用同一组示例笔记生成可勾选的本机预览和手机正文。左侧的 `SyncDesktop` 复用 1280×820 的完整三栏桌面，按可用宽度适配。支持切换文件和勾选待办。演示只保存页面内的临时状态。
+
+首页的模型与插件各有独立板块。`DefaultModels` 的 `listOnly` 仅显示内置模型列表，其余页面沿用完整设置卡片。在线和本地连接预览使用固定示例。写作统计根据标题和纯文本正文估算字符、非中日韩单词和阅读分钟数，不运行插件或解析完整 Markdown。

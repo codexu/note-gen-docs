@@ -1,7 +1,7 @@
 import { FileEdit, FileText, Lightbulb, MessageCircle } from "lucide-react"
 import type { NoteGenReplicaLanguage } from "@/components/notegen/types"
 
-export type NoteGenRecentConversation = { title: string; time: string }
+export type NoteGenRecentConversation = { title: string; time: string; preview?: string }
 
 /** Local display fixture; does not access real conversation history. */
 export function NoteGenChatEmpty({ lang = "cn", recentConversations = [] }: {
@@ -21,7 +21,7 @@ export function NoteGenChatEmpty({ lang = "cn", recentConversations = [] }: {
     <div className="ng-chat-empty-content">
       <header><div><MessageCircle size={20} /><h2>{en ? "Start chatting with AI" : "开始与 AI 对话"}</h2></div><p>{en ? "Interact with AI using Chat or Agent mode" : "使用 Chat 或 Agent 模式与 AI 互动"}</p></header>
       <section><p>{en ? "Quick start" : "快速开始"}</p>{prompts.map(({ icon: Icon, text }) => <div className="ng-chat-empty-prompt" key={text}><Icon size={16} /><span>{text}</span></div>)}</section>
-      {recentConversations.length ? <section><p>{en ? "Recent conversations" : "最近对话"}</p>{recentConversations.slice(0, 3).map(item => <div className="ng-chat-empty-recent" key={item.title}><span>{item.title}</span><time>{item.time}</time></div>)}</section> : null}
+      {recentConversations.length ? <section><p>{en ? "Recent conversations" : "最近对话"}</p>{recentConversations.slice(0, 3).map(item => <div className="ng-chat-empty-recent" key={item.title}><span className="grid min-w-0 flex-1 gap-1"><span className="truncate">{item.title}</span>{item.preview && <span className="truncate font-normal text-muted-foreground">{item.preview}</span>}</span><time>{item.time}</time></div>)}</section> : null}
     </div>
   </div>
 }

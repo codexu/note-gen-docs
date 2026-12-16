@@ -1,11 +1,16 @@
 // GitHub 数据缓存和静态生成工具
 import { unstable_cache } from 'next/cache';
 
-type Contributor = {
+type GitHubContributor = {
   login: string;
   id: number;
   avatar_url: string;
   html_url: string;
+  contributions: number;
+};
+
+export type Contributor = GitHubContributor | {
+  name: string;
   contributions: number;
 };
 
@@ -46,63 +51,53 @@ type ApiModel = {
   supported_endpoint_types: string[];
 }
 
-// 获取贡献者数据（带缓存）
-export const getContributors = unstable_cache(
+// Cache only complete rosters. A failed page must not replace a previous successful fetch.
+export const getContributorRoster = unstable_cache(
   async (): Promise<Contributor[]> => {
-    try {
-      const token = process.env.GITHUB_TOKEN;
-
-      const headers = new Headers();
-      headers.set('Accept', 'application/vnd.github.v3+json');
-      headers.set('User-Agent', 'NoteGen-Website');
-      if (token) {
-        headers.set('Authorization', `Bearer ${token}`);
-      }
-
-      const contributors: Contributor[] = [];
-      const perPage = 100;
-
-      for (let page = 1; page <= 10; page++) {
-        const response = await fetch(`https://api.github.com/repos/codexu/note-gen/contributors?per_page=${perPage}&page=${page}`, {
-          headers,
-          cache: 'no-store',
-        });
-
-        if (!response.ok) {
-          console.error('GitHub API error:', response.status, response.statusText);
-          return contributors;
-        }
-
-        const pageContributors = await response.json();
-        if (!Array.isArray(pageContributors) || pageContributors.length === 0) {
-          break;
-        }
-
-        contributors.push(...pageContributors.map((contributor: any) => ({
-          login: contributor.login,
-          id: contributor.id,
-          avatar_url: contributor.avatar_url,
-          html_url: contributor.html_url,
-          contributions: contributor.contributions,
-        })));
-
-        if (pageContributors.length < perPage) {
-          break;
-        }
-      }
-
-      return contributors;
-    } catch (error) {
-      console.error('Error fetching contributors:', error);
-      return [];
+    const headers = new Headers({
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'NoteGen-Website',
+    });
+    if (process.env.GITHUB_TOKEN) {
+      headers.set('Authorization', `Bearer ${process.env.GITHUB_TOKEN}`);
     }
+
+    const contributors: Contributor[] = [];
+    const seen = new Set<number>();
+    const perPage = 100;
+    for (let page = 1; ; page++) {
+      const response = await fetch(
+        `https://api.github.com/repos/codexu/note-gen/contributors?anon=1&per_page=${perPage}&page=${page}`,
+        { headers, cache: 'no-store', signal: AbortSignal.timeout(8000) }
+      );
+      if (!response.ok) throw new Error(`GitHub contributors page ${page} returned ${response.status}`);
+      if (response.status === 204) break;
+
+      const items = await response.json();
+      if (!Array.isArray(items)) throw new Error('Invalid GitHub contributors response');
+      for (const item of items) {
+        if (item.type === 'Anonymous') {
+          // Unlinked commit authors have no GitHub profile. Never forward their email.
+          contributors.push({ name: item.name, contributions: item.contributions });
+        } else if (!seen.has(item.id)) {
+          const { id, login, avatar_url, html_url, contributions } = item;
+          seen.add(id);
+          contributors.push({ id, login, avatar_url, html_url, contributions });
+        }
+      }
+
+      if (items.length < perPage) break;
+    }
+    return contributors;
   },
-  ['github-contributors'],
-  {
-    revalidate: 3600, // 1小时缓存
-    tags: ['github-data']
-  }
+  ['github-contributor-roster'],
+  { revalidate: 3600, tags: ['github-data'] }
 );
+
+// Preserve the account-only response of /api/contributors.
+export async function getContributors() {
+  return (await getContributorRoster()).filter((person): person is GitHubContributor => 'login' in person);
+}
 
 // 获取 GitHub 统计数据（带缓存）
 export const getGitHubStats = unstable_cache(
