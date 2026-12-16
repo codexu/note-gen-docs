@@ -19,14 +19,14 @@ NoteGen shares Markdown, records, and the main AI workflow across platforms, but
 | NoteGen local MCP service | supported | unavailable | unavailable |
 | OCR | system OCR on macOS; local OCR/VLM elsewhere | system capability or VLM | system capability or VLM |
 | Git / S3 / WebDAV sync | supported | availability depends on mobile implementation | availability depends on mobile implementation |
-| NoteGen Sync | Official Sync (Beta) or self-hosted server | Official Sync (Beta) or self-hosted server | Official Sync (Beta) or self-hosted server |
+| NoteGen Sync | Self-hosted server | Self-hosted server | Self-hosted server |
 | Cloud folder | choose a local cloud-drive folder | grant a OneDrive or other folder through the system picker | migrate into NoteGen's iCloud Drive container |
 | Backup & Restore settings | local snapshots | desktop only | desktop only |
 | Developer tools and diagnostics | full | limited diagnostics | limited diagnostics |
 
 ## Common platform differences
 
-- Availability of LLM Wiki and NoteGen Sync depends on which options your client shows. See the [LLM Wiki guide](/en/docs/guides/llm-wiki) and the [official NoteGen Sync guide](/en/docs/guides/notegen-sync).
+- Availability of LLM Wiki and NoteGen Sync depends on which options your client shows. See the [LLM Wiki guide](/en/docs/guides/llm-wiki) and the [self-hosted server guide](/en/docs/guides/self-hosted-client).
 - `localhost` means the current device. A phone cannot use it to reach a model, MCP service, or self-hosted server on a computer; use an accessible LAN or public address.
 - iOS and Android impose stricter background, filesystem, and microphone limits, so automatic sync and long tasks can be affected by system scheduling.
 - Linux desktop environments vary in tray, font, and file-association support.

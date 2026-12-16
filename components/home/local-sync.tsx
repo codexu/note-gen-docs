@@ -2,9 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { Check, Cloud, Database, FolderSync, GitBranch, Server } from "lucide-react"
-import Image from "next/image"
 import { Button } from "@/components/ui/button"
-import appIcon from "@/public/notegen-app-icon.png"
 import { SectionHeading } from "./section-heading"
 import { SyncDesktop } from "./sync-desktop"
 import { NoteGenMobileDock, NoteGenMobileFrame, NoteGenMobileStatusBar, NoteGenMobileWriting } from "@/components/notegen/mobile-replica"
@@ -55,7 +53,6 @@ function example(lang: Language) {
     },
   ]
   const providers = [
-    { Icon: null, name: t("官方同步", "NoteGen Sync") },
     { Icon: Server, name: t("自建服务器", "Self-hosted") },
     { Icon: GitBranch, name: t("Git 仓库", "Git repos") },
     { Icon: FolderSync, name: t("云盘文件夹", "Cloud folders") },
@@ -110,7 +107,7 @@ function NoteContent({ note, checks, onToggle }: { note: Note; checks: boolean[]
   )
 }
 
-// The ends of each path line up with the centers of the six provider rows.
+// The ends of each path line up with the centers of the provider rows.
 function Routes({ active, count, reverse = false }: { active: number; count: number; reverse?: boolean }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 100 600" preserveAspectRatio="none" className={`sync-routes ${reverse ? "-scale-x-100" : "hidden lg:block"}`}>
@@ -150,7 +147,7 @@ export function LocalSync({ lang }: { lang: Language }) {
     <>
       <SectionHeading
         title={lang === "en" ? "Local first. Sync your way." : <>本地优先，<wbr /><span className="inline-block">支持多种同步方式</span></>}
-        description={t("笔记以 Markdown 文件保存在本机，无需注册，断网也能读写。", "Your notes are local Markdown files. Read and write offline without an account.")}
+        description={t("断网也能读写。需要跨设备使用时，可以自建服务器，或用 Git、云盘、S3 和 WebDAV 同步。", "Read and write offline. Sync across devices with your own server, Git, a cloud folder, S3 or WebDAV.")}
       />
       <div className="home-rule home-columns">
         <div className="sync-stage home-pad" data-syncing={syncing}>
@@ -159,7 +156,7 @@ export function LocalSync({ lang }: { lang: Language }) {
             <NoteContent note={note} checks={checks} onToggle={toggleTask} />
           </SyncDesktop>
           <Routes active={active} count={providers.length} />
-          <div className="sync-options relative z-10 grid grid-rows-6" role="group" aria-label={t("选择同步方式", "Choose how to sync")}>
+          <div className="sync-options relative z-10 grid auto-rows-fr" role="group" aria-label={t("选择同步方式", "Choose how to sync")}>
             {providers.map(({ Icon, name }, i) => (
               <Button
                 key={name}
@@ -169,7 +166,7 @@ export function LocalSync({ lang }: { lang: Language }) {
                 onClick={() => setLocal({ ...local, provider: i })}
                 className="my-auto h-12 cursor-pointer justify-start gap-2.5 px-3 text-left whitespace-normal"
               >
-                {Icon ? <Icon data-icon="inline-start" /> : <Image alt="" src={appIcon} unoptimized width={20} height={20} className="rounded-md bg-background" />}
+                <Icon data-icon="inline-start" />
                 {name}
                 {i === active && <Check data-icon="inline-end" className="ml-auto" />}
               </Button>

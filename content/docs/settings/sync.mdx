@@ -1,10 +1,10 @@
 ---
 title: 同步配置
-description: 使用 NoteGen 官方同步、自建服务器、Git、S3、WebDAV 或云盘文件夹同步数据。
+description: 使用自建服务器、Git、S3、WebDAV 或云盘文件夹同步数据。
 icon: RefreshCw
 ---
 
-在 **设置 → 同步配置** 选择主要同步方式。可选平台包括 NoteGen 同步、GitHub、Gitee、GitLab、Gitea、S3、WebDAV 和云盘文件夹。版本和设备会影响可选平台。
+在 **设置 → 同步配置** 选择主要同步方式。可选平台包括自建服务器、GitHub、Gitee、GitLab、Gitea、S3、WebDAV 和云盘文件夹。版本和设备会影响可选平台。
 
 <NoteGenDocPreview kind="settings" section="sync" lang="cn" label="GitHub 同步配置示意" />
 
@@ -15,16 +15,15 @@ icon: RefreshCw
 | Markdown 与资源 | 文件级上传、拉取、删除和编辑停止后的自动同步 |
 | 记录、标签、聊天、画布与设置 | 以结构化数据手动或自动上传、下载，并检测跨设备冲突 |
 
-具体范围取决于所选平台。支持“不同步敏感配置”的平台可用它排除 Token、密码、图床和 MCP 等私密配置。NoteGen 官方同步通过 **个人数据** 选择同步范围，其中 **偏好设置** 只包含部分编辑器、大纲、记录显示和画布偏好。
+具体范围取决于所选平台。支持“不同步敏感配置”的平台可用它排除 Token、密码、图床和 MCP 等私密配置。使用自建服务器时，可以通过 **个人数据** 选择同步范围，其中 **偏好设置** 只包含部分编辑器、大纲、记录显示和画布偏好。
 
 ## 平台配置
 
-### NoteGen 同步
+### 自建服务器
 
-在提供 **NoteGen 同步** 的版本中，可选择实验性的 **官方同步（测试版）** 或 **自建服务器**。两种方式都需要账号，并在启用同步前核对本机目录、目标云端工作区和个人数据选项。
+选择 **NoteGen 同步 → 自建服务器**，填写管理员提供的服务器地址，用该实例的账号登录。启用同步前，核对本机目录、目标云端工作区和个人数据选项。
 
-- **官方同步（测试版）** 使用 NoteGen 运营的同步服务。首次同步会根据两端已有内容显示上传、下载、合并或启用双向同步的确认按钮。详见[使用 NoteGen 官方同步](/cn/docs/guides/notegen-sync)。
-- **自建服务器** 需由管理员部署并提供服务器地址。可在客户端管理工作区、成员与个人数据同步选项。部署和使用参见[自托管部署](/cn/docs/self-hosted)和[连接 NoteGen 自托管服务](/cn/docs/guides/self-hosted-client)。
+自托管同步仍处于测试阶段。部署和使用参见[自托管部署](/cn/docs/self-hosted)和[连接 NoteGen 自托管服务](/cn/docs/guides/self-hosted-client)。
 
 ### GitHub / Gitee / GitLab / Gitea
 
@@ -71,6 +70,6 @@ Git 平台可以为不同本地工作区配置独立仓库。切换工作区后�
 
 切换 Git、S3 或 WebDAV 时，可以在差异预览里选择 **合并**、**保留本地** 或 **使用远端**。选择合并后，按界面提示处理所选模块中的冲突。后两种选项会以一侧数据替换所选范围内的另一侧内容，请先备份并核对本次变更。
 
-NoteGen 官方同步的差异核对和恢复流程见[使用 NoteGen 官方同步](/cn/docs/guides/notegen-sync)。
+差异核对和恢复流程见[自建服务器的首次同步](/cn/docs/guides/notegen-sync)。
 
 <NoteGenDocPreview kind="sync-conflict" lang="cn" label="同步冲突提示" />

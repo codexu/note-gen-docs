@@ -1,10 +1,10 @@
 ---
 title: Sync
-description: Sync through NoteGen Official Sync, a self-hosted server, Git, S3, WebDAV, or a cloud folder.
+description: Sync through a self-hosted server, Git, S3, WebDAV, or a cloud folder.
 icon: RefreshCw
 ---
 
-Choose your primary sync provider in **Settings → Sync**. Providers include NoteGen Sync, GitHub, Gitee, GitLab, Gitea, S3, WebDAV, and cloud folders. Availability depends on the client version and device.
+Choose your primary sync provider in **Settings → Sync**. Providers include self-hosted servers, GitHub, Gitee, GitLab, Gitea, S3, WebDAV, and cloud folders. Availability depends on the client version and device.
 
 <NoteGenDocPreview kind="settings" section="sync" lang="en" label="GitHub sync settings example" />
 
@@ -15,16 +15,15 @@ Choose your primary sync provider in **Settings → Sync**. Providers include No
 | Markdown and assets | File-level upload, pull, delete, and delayed auto-sync after editing |
 | Records, tags, chats, canvases, and settings | Manual or automatic structured-data upload/download with cross-device conflict detection |
 
-The sync scope depends on the provider. Where available, **Do not sync sensitive settings** excludes tokens, passwords, image hosting, MCP, and other private settings. In NoteGen Official Sync, choose the sync scope under **Personal data**. Its **Preferences** option covers a limited set of editor, outline, record display, and canvas preferences.
+The sync scope depends on the provider. Where available, **Do not sync sensitive settings** excludes tokens, passwords, image hosting, MCP, and other private settings. For a self-hosted server, choose the sync scope under **Personal data**. Its **Preferences** option covers a limited set of editor, outline, record display, and canvas preferences.
 
 ## Provider setup
 
-### NoteGen Sync
+### Self-hosted server
 
-In versions with **NoteGen Sync**, choose the experimental **Official Sync (Beta)** or **Self-hosted server**. Sign in with an account and review the local folder, destination cloud workspace, and personal data options before enabling sync.
+Choose **NoteGen Sync → Self-hosted server** and enter the address provided by your administrator. Sign in with an account on that server. Review the local folder, cloud workspace and personal data options before enabling sync.
 
-- **Official Sync (Beta)** uses the service operated by NoteGen. Depending on what each side already contains, first sync prompts you to confirm an upload, download, merge, or two-way sync. See [Use NoteGen Official Sync](/en/docs/guides/notegen-sync).
-- **Self-hosted server** requires an administrator to deploy the server and provide its address. The client lets you manage workspaces, members, and personal data sync options. See [Self-hosting](/en/docs/self-hosted) and [Connect to a self-hosted NoteGen service](/en/docs/guides/self-hosted-client).
+Self-hosted sync is experimental. See the [deployment guide](/en/docs/self-hosted) and [client setup guide](/en/docs/guides/self-hosted-client).
 
 ### GitHub / Gitee / GitLab / Gitea
 
@@ -71,6 +70,6 @@ On providers with **App data sync**, use **Auto sync records**, **Auto sync sett
 
 When switching to Git, S3, or WebDAV, the difference preview offers **Merge**, **Keep local**, or **Use remote**. If you choose Merge, follow the prompts to resolve conflicts in the selected categories. The other two options replace data on one side within the selected scope. Back up first and check the proposed changes before confirming.
 
-For the Official Sync review and recovery flow, see [Use NoteGen Official Sync](/en/docs/guides/notegen-sync).
+For review and recovery steps, see [First sync with a self-hosted server](/en/docs/guides/notegen-sync).
 
 <NoteGenDocPreview kind="sync-conflict" lang="en" label="Sync conflict status" />

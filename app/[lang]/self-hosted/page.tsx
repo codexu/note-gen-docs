@@ -3,41 +3,26 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   ArrowRightIcon,
-  ArrowUpRightIcon,
-  CloudIcon,
   FilesIcon,
   LayersIcon,
-  ServerIcon,
   UsersIcon,
 } from 'lucide-react';
 
 import { MarkdownSyncDemo } from '@/components/self-hosted/markdown-sync-demo';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
+import { Card, CardDescription, CardHeader } from '@/components/ui/card';
 import { getPageAlternates, normalizeLang, siteConfig } from '@/lib/seo';
 import { isSelfHostedEnabled } from '@/lib/self-hosted';
 
 const repositoryUrl = 'https://github.com/codexu/note-gen-server';
-const officialSyncUrl = 'https://sync.notegen.top/';
 const textLink = 'inline-flex w-fit items-center gap-1.5 text-sm font-medium underline underline-offset-4';
 
 const content = {
   cn: {
-    title: 'NoteGen 同步与自托管',
-    description: '在桌面和手机之间同步 Markdown、附件和选中的个人数据。使用 NoteGen 运营的官方测试服务，或在自己的服务器上部署同一套开源服务。',
-    optionsLabel: '同步方式',
-    official: {
-      title: '官方同步（测试版）',
-      description: '在网页上登录并管理账号和设备。在 NoteGen 客户端选择官方同步，确认工作区和个人数据范围后即可开始同步。',
-      action: '打开官方同步（测试版）',
-      guide: '官方同步配置指南',
-    },
-    selfHosted: {
-      title: '自建服务器',
-      description: '在自己的服务器上运行 NoteGen Server，由你管理注册、存储和备份。连接时使用该实例的账号。',
-      action: '阅读自托管部署文档',
-      guide: '自建服务器连接指南',
-    },
+    title: '自建 NoteGen 同步服务器',
+    description: '在自己的服务器上运行 NoteGen Server，在电脑和手机之间同步 Markdown 笔记、附件和选中的个人数据。由你管理账号、存储和备份。',
+    action: '阅读部署指南',
+    guide: '连接自建服务器',
     demo: {
       title: '跨设备同步演示',
       description: '手机更新笔记里的晚餐安排后，桌面端会收到同一段文字。',
@@ -61,8 +46,7 @@ const content = {
     data: {
       title: '密钥与备份',
       encryption: '同步内容以加密形式保存在所连接的实例。默认密钥由服务端托管，实例可以恢复内容密钥。',
-      backup: '两种服务目前都处于测试阶段。请保留本地 Markdown 和独立备份。自建实例还需同时备份 PostgreSQL 和附件，并验证恢复。',
-      serviceDetails: '官方测试服务说明',
+      backup: '自托管同步仍处于测试阶段。请保留本地 Markdown 文件和独立备份，同时备份 PostgreSQL 和附件，并验证能否恢复。',
     },
     links: {
       label: '相关链接',
@@ -72,21 +56,10 @@ const content = {
     },
   },
   en: {
-    title: 'NoteGen Sync and Self-Hosting',
-    description: 'Sync Markdown notes, attachments, and selected personal data across desktop and mobile. Use the official beta service run by NoteGen or deploy the same open-source server yourself.',
-    optionsLabel: 'Sync options',
-    official: {
-      title: 'Official Sync (Beta)',
-      description: 'Sign in on the web to manage your account and devices. In the NoteGen app, choose Official Sync, then select a workspace and the personal data to sync.',
-      action: 'Open Official Sync (Beta)',
-      guide: 'Official Sync setup guide',
-    },
-    selfHosted: {
-      title: 'Self-hosted server',
-      description: 'Run NoteGen Server on your own infrastructure and manage registration, storage, and backups. Sign in with an account on that instance.',
-      action: 'Read the self-hosting guide',
-      guide: 'Connect to a self-hosted server',
-    },
+    title: 'Host your own NoteGen sync server',
+    description: 'Run NoteGen Server to sync Markdown notes, attachments and selected personal data across desktop and mobile. You manage accounts, storage and backups.',
+    action: 'Read the deployment guide',
+    guide: 'Connect to your server',
     demo: {
       title: 'See sync across devices',
       description: 'In this demo, a dinner reservation typed on the phone appears in the same note on desktop.',
@@ -110,8 +83,7 @@ const content = {
     data: {
       title: 'Keys and backups',
       encryption: 'The instance you connect to stores encrypted sync content. By default, the server manages the keys and can recover content keys.',
-      backup: 'Both options are currently experimental. Keep local Markdown files and separate backups. If you self-host, back up PostgreSQL and attachments together and verify that they can be restored.',
-      serviceDetails: 'About the official beta service',
+      backup: 'Self-hosted sync is experimental. Keep local Markdown files and separate backups. Back up PostgreSQL and attachments together and verify that you can restore them.',
     },
     links: {
       label: 'Related links',
@@ -168,58 +140,32 @@ export default async function SelfHostedPage({
   const language = normalizeLang(lang);
   const t = content[language];
   const docsPath = `/${language}/docs`;
-  const syncOptions = [
-    { ...t.official, icon: CloudIcon, href: `${docsPath}/guides/notegen-sync` },
-    { ...t.selfHosted, icon: ServerIcon, href: `${docsPath}/guides/self-hosted-client` },
-  ];
 
   return (
     <main className="min-h-screen">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-4 py-16 sm:px-6 md:gap-20 md:py-24">
-        <div className="flex flex-col gap-8">
-          <header className="flex max-w-4xl flex-col items-start gap-5">
-            <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
-              {t.title}
-            </h1>
-            <p className="max-w-3xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
-              {t.description}
-            </p>
-            <div className="grid w-full gap-3 sm:flex sm:flex-wrap">
-              <Button size="lg" asChild>
-                <a href={officialSyncUrl}>
-                  {t.official.action}
-                  <ArrowUpRightIcon aria-hidden="true" data-icon="inline-end" />
-                </a>
-              </Button>
-              <Button size="lg" asChild>
-                <Link href={`${docsPath}/self-hosted`}>
-                  {t.selfHosted.action}
-                  <ArrowRightIcon aria-hidden="true" data-icon="inline-end" />
-                </Link>
-              </Button>
-            </div>
-          </header>
-
-          <section aria-label={t.optionsLabel} className="grid gap-4 md:grid-cols-2">
-            {syncOptions.map(({ title, description, guide, href, icon: Icon }) => (
-              <Card key={title} className="gap-4 shadow-none">
-                <CardHeader>
-                  <h2 className="flex items-center gap-2 text-base font-semibold">
-                    <Icon aria-hidden="true" className="size-4" />
-                    {title}
-                  </h2>
-                  <CardDescription className="leading-6">{description}</CardDescription>
-                </CardHeader>
-                <CardContent className="mt-auto">
-                  <Link href={href} className={textLink}>
-                    {guide}
-                    <ArrowRightIcon aria-hidden="true" className="size-4" />
-                  </Link>
-                </CardContent>
-              </Card>
-            ))}
-          </section>
-        </div>
+        <header className="flex max-w-4xl flex-col items-start gap-5">
+          <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
+            {t.title}
+          </h1>
+          <p className="max-w-3xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
+            {t.description}
+          </p>
+          <div className="grid w-full gap-3 sm:flex sm:flex-wrap">
+            <Button size="lg" asChild>
+              <Link href={`${docsPath}/self-hosted`}>
+                {t.action}
+                <ArrowRightIcon aria-hidden="true" data-icon="inline-end" />
+              </Link>
+            </Button>
+            <Button size="lg" variant="outline" asChild>
+              <Link href={`${docsPath}/guides/self-hosted-client`}>
+                {t.guide}
+                <ArrowRightIcon aria-hidden="true" data-icon="inline-end" />
+              </Link>
+            </Button>
+          </div>
+        </header>
 
         <section aria-labelledby="sync-demo-title" className="flex flex-col gap-7">
           <div className="flex max-w-3xl flex-col gap-2">
@@ -259,7 +205,7 @@ export default async function SelfHostedPage({
               ))}
             </ol>
             <Link href={`${docsPath}/self-hosted`} className={textLink}>
-              {t.selfHosted.action}
+              {t.action}
               <ArrowRightIcon aria-hidden="true" className="size-4" />
             </Link>
           </div>
@@ -270,10 +216,6 @@ export default async function SelfHostedPage({
               <p>{t.data.encryption}</p>
               <p>{t.data.backup}</p>
             </div>
-            <a href={`${officialSyncUrl}service/`} className={`${textLink} mt-4`}>
-              {t.data.serviceDetails}
-              <ArrowUpRightIcon aria-hidden="true" className="size-4" />
-            </a>
           </aside>
         </section>
 

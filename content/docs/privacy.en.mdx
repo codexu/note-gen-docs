@@ -22,7 +22,7 @@ Switching workspaces leaves files in their existing location. Back up local data
 | Built-in free or custom online models | Prompts, selected context, images, audio, or text being processed | The configured model provider |
 | LLM Wiki organization | Text from selected notes, records, or canvases used to generate summaries and topic notes | The selected organization model provider |
 | Knowledge-base answers | Query text and retrieved note excerpts | Configured chat, embedding, or rerank providers |
-| Cloud sync | Markdown, assets, and application data supported by the selected provider | The selected Git, S3, WebDAV, cloud folder, official NoteGen Sync service, or self-hosted server |
+| Cloud sync | Markdown, assets, and application data supported by the selected provider | The selected Git, S3, WebDAV, cloud folder, or self-hosted server |
 | Image hosting | Uploaded images and authentication requests | Selected image host |
 | MCP | Tool arguments and context required by the tool | Selected MCP server |
 | Web search | Search queries and context needed to process results | Native model search or the selected search provider |
@@ -32,11 +32,11 @@ Switching workspaces leaves files in their existing location. Back up local data
 
 Startup analytics does not contain note content, file names, file paths, AI chats, or a hardware machine ID.
 
-## Official NoteGen Sync (Beta)
+## Self-hosted sync
 
-Official Sync requires an account. The service stores account and device details, sync metadata, encrypted content and attachments, and limited operational logs. By default, the service manages the keys and can recover content keys. See [About the beta service](https://sync.notegen.top/service/).
+Self-hosted sync requires an account on the instance. The server stores account and device details, sync metadata, encrypted content and attachments, and limited operational logs. By default, the service manages the keys and can recover content keys.
 
-With preference sync enabled, the official service syncs a fixed set of editor, outline, record display, and canvas preferences. API keys, tokens, local paths, and indexes stay on the device. See the [official NoteGen Sync guide](/en/docs/guides/notegen-sync).
+With preference sync enabled, NoteGen syncs a fixed set of editor, outline, record display, and canvas preferences. API keys, tokens, local paths, and indexes stay on the device. See the [first sync guide](/en/docs/guides/notegen-sync).
 
 ## iCloud Drive sync
 

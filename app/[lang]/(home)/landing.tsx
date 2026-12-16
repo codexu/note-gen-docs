@@ -63,8 +63,8 @@ export default function HomeLanding({ lang }: { lang: "cn" | "en" }) {
     {
       question: text("需要注册账号吗？", "Do I need an account?"),
       answer: text(
-        "无需注册或登录，打开 NoteGen 就能记录和写作。官方同步目前仅供体验和测试，不保证服务稳定或持续可用。",
-        "You can start taking notes in NoteGen without signing up or signing in. NoteGen Sync is currently available for testing only. We can’t guarantee its reliability or continued availability."
+        "无需注册或登录，打开 NoteGen 就能在本机记录和写作。",
+        "You can take notes and write locally without signing up or signing in."
       ),
     },
     {
