@@ -323,9 +323,12 @@ async function Sponsors({ lang }: { lang: "cn" | "en" }) {
     if (!provider?.apiKeyUrl) return []
 
     const promotion = provider.promotion ?? fallbackPromotion
+    let title = provider.title
+    if (isEnglish && key === "nftai" && title === "涡牛API") title = "WNAPI"
+    if (!isEnglish && key === "infistar" && title === "Infistar") title = "无限星河"
     return [{
       ...provider,
-      title: !isEnglish && key === "infistar" && provider.title === "Infistar" ? "无限星河" : provider.title,
+      title,
       promotion: isEnglish && promotion ? englishPromotions.get(promotion) ?? promotion : promotion,
     }]
   })
