@@ -295,19 +295,10 @@ async function ContributorRoster({ lang }: { lang: "cn" | "en" }) {
 }
 
 // Homepage partnerships are managed separately from the client's sponsored badge.
-const homepageSponsors = [
-  { key: "siliconflow" },
-  { key: "aihubmix" },
-  { key: "packycode", fallbackPromotion: "2折" },
-  { key: "nftai" },
-  { key: "infistar", fallbackPromotion: "送$10" },
-  { key: "qiuqiutoken" },
-]
+const homepageSponsors = ["siliconflow", "aihubmix", "nftai", "qiuqiutoken", "packycode", "infistar"]
 
 const englishPromotions = new Map([
-  ["2折", "80% off"],
   ["注册赠¥2.88", "¥2.88 sign-up credit"],
-  ["送$10", "$10 credit"],
 ])
 
 async function Sponsors({ lang }: { lang: "cn" | "en" }) {
@@ -318,11 +309,11 @@ async function Sponsors({ lang }: { lang: "cn" | "en" }) {
   if (!data) return null
 
   const isEnglish = lang === "en"
-  const sponsors = homepageSponsors.flatMap(({ key, fallbackPromotion }) => {
+  const sponsors = homepageSponsors.flatMap((key) => {
     const provider = data.providers.find((item) => item.key === key)
     if (!provider?.apiKeyUrl) return []
 
-    const promotion = provider.promotion ?? fallbackPromotion
+    const { promotion } = provider
     let title = provider.title
     if (isEnglish && key === "nftai" && title === "涡牛API") title = "WNAPI"
     if (!isEnglish && key === "infistar" && title === "Infistar") title = "无限星河"

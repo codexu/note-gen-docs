@@ -333,7 +333,6 @@ export default async function DonatePage({
           description: provider.description[language],
           href: provider.href,
           iconImage: { src: provider.icon, alt: provider.name[language] },
-    promotion: 'promotion' in provider ? provider.promotion[language] : undefined,
         })),
       }}
       layout="stack"

@@ -6,20 +6,6 @@ export const providerReferrals = [
     icon: 'https://s2.loli.net/2025/09/09/D8Al2raSvewN5xn.jpg',
   },
   {
-    name: { cn: 'PackyCode', en: 'PackyCode' },
-    description: { cn: '模型中转服务', en: 'Model gateway service' },
-    href: 'https://www.packyapi.ai/register?aff=NqBq',
-    icon: 'https://files.seeusercontent.com/2026/09/14/qWi0/pasted-image-1789372842907.webp',
-    promotion: { cn: '低至 2 折', en: 'From 20% of list price' },
-  },
-  {
-    name: { cn: 'Infistar.cc 无限星河', en: 'Infistar.cc Infinity Galaxy' },
-    description: { cn: '模型中转服务', en: 'Model gateway service' },
-    href: 'https://www.infistar.cc/register?aff=G55F2Z5Q&ref_source=link',
-    icon: 'https://infistar.cc/favicon.ico',
-    promotion: { cn: '注册送 $10', en: 'US$10 sign-up credit' },
-  },
-  {
     name: { cn: '胜算云', en: 'ShengSuanYun' },
     description: { cn: '模型中转服务', en: 'Model gateway service' },
     href: 'https://www.shengsuanyun.com/?from=CH_YZ0Q43T6',
@@ -48,5 +34,17 @@ export const providerReferrals = [
     description: { cn: '算力与模型服务', en: 'Compute and model service' },
     href: 'https://www.compshare.cn/coding-plan?ytag=GPU_YY_JL_git_note-gen',
     icon: 'https://files.seeusercontent.com/2026/03/26/L5pg/logo-compshare_.png',
+  },
+  {
+    name: { cn: 'PackyCode', en: 'PackyCode' },
+    description: { cn: '模型中转服务', en: 'Model gateway service' },
+    href: 'https://www.packyapi.ai/register?aff=NqBq',
+    icon: 'https://files.seeusercontent.com/2026/09/14/qWi0/pasted-image-1789372842907.webp',
+  },
+  {
+    name: { cn: 'Infistar.cc 无限星河', en: 'Infistar.cc Infinity Galaxy' },
+    description: { cn: '模型中转服务', en: 'Model gateway service' },
+    href: 'https://www.infistar.cc/register?aff=G55F2Z5Q&ref_source=link',
+    icon: 'https://infistar.cc/favicon.ico',
   },
 ] as const
