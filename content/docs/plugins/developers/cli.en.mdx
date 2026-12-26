@@ -371,3 +371,12 @@ Ignored directories: `node_modules`, `.git`, `.notegen`, `dist`, `build`, `.next
 Enable Developer mode, import `.notegen/package`, and enable the plugin. The main window automatically compares installed and source integrity manifests every two seconds, validating and importing changed output. No Reload button or Auto-reload switch is needed. Watching continues after closing settings and resumes after restarting the host. Disabled plugins are not reloaded; turning off Developer mode clears watchers.
 
 No local scripts are executed by the host. Expanded permissions still require review. Failures appear in logs; identical failed output is not retried indefinitely. Produce changed output or restart the host to retry. Reload recreates the runtime and UI, including form drafts; it is not state-preserving hot module replacement.
+
+
+## Development preview
+
+The [SDK 0.1.15 guide](https://github.com/codexu/note-gen-plugin-sdk/blob/main/SERVICE-PLUGINS.md) documents the preview CLI. Check your installed version with `notegen-plugin --help`. Service templates require protocol 0.1.13 in the desktop main window. The previous SDK 0.1.14 uses protocol 0.1.12.
+
+- Use `create --template selection --guides --workflow` with a project directory to generate an editor command, AI development guides and a read-only preflight workflow.
+- Export the host capability snapshot in Developer Mode and run `doctor --host notegen-host.json`. This checks supported permissions, not individual grants.
+- `release prepare` previews packaging. `submit --dry-run` prepares a local registry change and PR text. Neither publishes a plugin.

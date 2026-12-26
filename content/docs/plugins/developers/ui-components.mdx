@@ -8,7 +8,7 @@ icon: PanelsTopLeft
 
 ## 放在哪里
 
-同一份 `{ blocks }` 文档可用于 `ctx.ui.views.update(viewId, document)`、`ctx.ui.openDialog({ title, content: document })` 和 `ctx.ui.updateDialog(dialogId, { title, content: document })`。视图需先在 manifest 声明，位置可选 `left-sidebar`、`right-sidebar`、`editor-tab` 或顶部插槽。下面的 `tabs` 是视图内部的标签组，与编辑区插件标签入口不同。
+同一份 `{ blocks }` 文档可用于 `ctx.ui.views.update(viewId, document)`、`ctx.ui.openDialog({ title, content: document })` 和 `ctx.ui.updateDialog(dialogId, { title, content: document })`。视图需先在 manifest 声明，位置可选 `left-sidebar`、`editor-tab` 或顶部插槽。下面的 `tabs` 是视图内部的标签组，与编辑区插件标签入口不同。
 
 所有交互命令必须在当前插件的 `contributes.commands` 中声明，并用 `ctx.commands.handle` 注册。界面不会自动授予笔记、编辑器或网络权限。入口声明、状态栏、菜单、设置与对话框生命周期见[扩展应用界面](/cn/docs/plugins/developers/ui-contributions)。
 

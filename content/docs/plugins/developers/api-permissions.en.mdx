@@ -21,7 +21,7 @@ export const activate: PluginActivate = async (ctx) => {
 
 `PluginContext` contains the `log`, `commands`, `workspace`, `calendar`, `fileIcons`, `notes`, `attachments`, `editor`, `storage`, `ui`, `network`, `i18n`, and `settings` namespaces, together with the lifecycle `signal`. This page documents their behavior; use the package's `PluginContext` and related exports as the complete signature source.
 
-`ctx.plugin.id` and `ctx.plugin.version` come from the current plugin manifest. `ctx.plugin.apiVersion` is the concrete host API version, `"0.1.3"` in SDK 0.1.5; a manifest may keep the compatible range `"apiVersion": "^0.1.0"`.
+`ctx.plugin.id` and `ctx.plugin.version` come from the current plugin manifest. `ctx.plugin.apiVersion` is the concrete host API version, `"0.1.12"` in SDK 0.1.14; a manifest may keep the compatible range `"apiVersion": "^0.1.0"`.
 
 Arguments and return values must be JSON-serializable. One bridge message is limited to approximately 2.125 MiB; an oversized message returns `QuotaExceeded`.
 
@@ -46,6 +46,10 @@ Three checks define what a plugin may do:
 | `notes.move` | `workspace-folder` | Move Markdown files between approved folders without overwrite |
 | `attachments.read` | File or folder scopes | Read supported attachments as Base64 |
 | `attachments.create` | `workspace-folder` | Create new attachments without overwrite |
+| `ai.generate` | `application` | Run the configured primary model. Charges may apply. Model keys remain private. |
+| `chat.write` | `application` | Append or replace the main-window draft without sending |
+| `chat.read` | `application` | Metadata for the active message action, excluding its text |
+| `records.read` / `records.write` | `application` | Application-wide records, independent of folder grants |
 | `network.fetch` | `network-origins` | Reach individually approved public HTTPS origins |
 
 Permissions do not imply one another. `notes.open` cannot read note contents, `notes.create` cannot overwrite an existing file, and `editor.read` cannot enumerate background tabs.
@@ -406,7 +410,7 @@ Keep the folder, recursive option and workspace unchanged. Treat cursors as opaq
 
 ## Capabilities not available in API v1
 
-The ordinary plugin context does not provide AI, secret storage, binary network responses, raw filesystem access, SQL, processes, Tauri commands, custom HTML/WebViews, or native capabilities. Attachments use a separate restricted Base64 API, not raw filesystem access. Declaring an unknown permission makes installation fail.
+The ordinary plugin context does not expose model secrets, binary network responses, raw filesystem access, SQL, processes, Tauri commands, custom HTML/WebViews, or native capabilities. Attachments use a separate restricted Base64 API, not raw filesystem access. Declaring an unknown permission makes installation fail.
 
 ## Diagnostics and data recovery
 
@@ -428,3 +432,48 @@ Managed backup stores KV in `plugin-user-data.json`, rebinding the archived work
 ## Icon rules and preview access
 
 `ctx.fileIcons.setRules(rules)` replaces runtime rules; `clear()` restores static rules. Neither grants file access. Preview scripts use a private MessagePort to read the displayed file under an `attachments.read` grant, without host DOM access or arbitrary Tauri calls. See [resource extensions](/en/docs/plugins/developers/resources).
+
+
+## Desktop service preview (protocol 0.1.13)
+
+These independent application grants are in development. `credentials.use` requires a purpose in `description` and 1–12 unique names in `aliases`. It also requires an approved HTTPS origin and the host credential dialog. `chat.message.read` covers a single confirmed message. Type `/` in chat to select a provider under **Plugin references**. The `chat.context.provide` handler receives the submitted query and search limits. Users choose which references to attach. `tasks.schedule` requires separate user activation in settings. The old `chat.read` grant remains metadata-only.
+
+A saved note’s optional `stableId` is local to a device and workspace. Use `revision` for changes. Do not treat legacy `id` as a durable remote document key. Reconcile unobserved moves manually.
+
+### Local vectors and cloud credentials
+
+When the main window advertises `workspace-vectors`, use `ctx.storage.vectors.upsert({ id, text, embedding })` with plugin-generated vectors. Reusing an ID replaces the record. Each publisher, plugin and workspace has a private collection limited to 1,000 records and 32 MiB. This grants no access to the note index. Use a consistent dimension from 1 to 2,048.
+
+Call `ctx.storage.vectors.search({ embedding, limit: 10, threshold: 0.08, literal: query })` to retrieve IDs, text and cosine scores. Optional literal matches rank first even below the threshold. After confirmation in a user-invoked command, call `ctx.storage.vectors.clear()` to clear that collection.
+
+Offline plugins can declare network and credential access as optional. Check both grants before using a cloud service. The native client uses Bearer by default. For Token authentication, check for `credential-token` before passing both a `credential` alias and `credentialScheme: 'Token'` to `ctx.network.fetch`. The host injects the secret.
+
+### Query and patch saved notes
+
+Check the desktop main window capabilities `note-query` and `note-patch` separately from workspace grants before calling these preview APIs.
+
+| Method | Grants | Behavior |
+| --- | --- | --- |
+| `ctx.notes.query(options)` | `notes.list`, `notes.read` | Recursively query saved Markdown. Scan 1–32 files per page before filtering. |
+| `ctx.notes.patch(options)` | `notes.read`, `notes.write` | Apply 1–100 edits to one closed file after validating every range. |
+
+~~~ts
+const page = await ctx.notes.query({
+  folder: 'Notes', tag: 'project', equals: { status: 'active' },
+  include: ['properties', 'headings', 'tasks'], limit: 20,
+})
+~~~
+
+The default projection includes top-level YAML properties and tags. Requesting only tasks excludes files without tasks. Headings and tasks have one-based lines and zero-based UTF-16 offsets. Continue with `cursor: page.nextCursor` even if the current page is empty. Display a warning when `incomplete` indicates omitted data. The per-page scan budget is 16 MiB.
+
+When a user checks a task, pass the saved revision and the original character inside the checkbox.
+
+~~~ts
+await ctx.notes.patch({
+  path: item.path,
+  expectedRevision: item.revision,
+  edits: [{ from: task.offset, to: task.offset + 1, expectedText: task.marker, text: 'x' }],
+})
+~~~
+
+Use disjoint half-open ranges. For insertion, supply equal offsets and an empty expected string. A revision or text mismatch returns `StaleRevision`. Reload the result before asking for another decision. An open editor returns `EditorBusy`. Never silently close a user's note.

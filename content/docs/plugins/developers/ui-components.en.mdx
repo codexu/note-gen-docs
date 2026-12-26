@@ -8,7 +8,7 @@ This reference targets plugin developers and API **0.1.3** in the current source
 
 ## Where components appear
 
-Use the same `{ blocks }` document with `ctx.ui.views.update(viewId, document)`, `ctx.ui.openDialog({ title, content: document })`, or `ctx.ui.updateDialog(dialogId, { title, content: document })`. Declare views in the manifest with location `left-sidebar`, `right-sidebar`, or `editor-tab`. The `tabs` block below creates tabs inside a view, separate from an editor-area plugin tab.
+Use the same `{ blocks }` document with `ctx.ui.views.update(viewId, document)`, `ctx.ui.openDialog({ title, content: document })`, or `ctx.ui.updateDialog(dialogId, { title, content: document })`. Declare views in the manifest with location `left-sidebar` or `editor-tab`. The `tabs` block below creates tabs inside a view, separate from an editor-area plugin tab.
 
 Declare interaction commands in the current plugin's `contributes.commands` and register handlers with `ctx.commands.handle`. UI does not grant note, editor, or network permissions. See [Extend the app interface](/en/docs/plugins/developers/ui-contributions) for entry points, settings, menus, status bars, and dialog lifecycle.
 

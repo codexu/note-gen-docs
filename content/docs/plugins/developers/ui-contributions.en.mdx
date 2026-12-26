@@ -180,7 +180,7 @@ For runtime notices, call `ctx.i18n.t("key", values)`. When the current language
 
 ## Declarative sidebars and dialogs
 
-Declare a host-rendered view with `contributes.views`, using a namespaced ID and `left-sidebar`, `right-sidebar`, or `editor-tab` location. Update it with `ctx.ui.views.update(id, { blocks })` and open it with `ctx.ui.views.open(id)`. `ctx.ui.openDialog(options)` displays a dialog; `ctx.ui.closeDialog(id)` closes your plugin's dialog.
+Declare a host-rendered view with `contributes.views`, using a namespaced ID and `left-sidebar` or `editor-tab` location. The chat panel does not accept plugin tabs. Update it with `ctx.ui.views.update(id, { blocks })` and open it with `ctx.ui.views.open(id)`. `ctx.ui.openDialog(options)` displays a dialog; `ctx.ui.closeDialog(id)` closes your plugin's dialog.
 
 Supported blocks are `heading`, `text`, `list`, `key-value`, `actions`, `form`, `table`, and `tree`. Actions, forms, and tree nodes may call only commands declared by the same plugin. API 0.1.1 also supports layouts, toolbars, interactive lists, and more; see the [UI component reference](/en/docs/plugins/developers/ui-components). Each blocks array allows 50 entries; the document allows 200 blocks, nesting depth 6, and 128 KiB. Markdown is available through the host-rendered `markdown` block; HTML, scripts, and styles cannot be injected. Dynamic content is cleared when the plugin is disabled, updated, removed, or fails.
 
@@ -381,7 +381,7 @@ The Installed details render the guide offline: HTML is disabled, images render 
 
 ## User-defined view titles
 
-The current host recognizes a workspace string setting keyed `<view.id>.title` as a navigation-title override. Use `scope: "workspace"`; empty or whitespace-only values fall back to the localized view `title`. Left/right sidebars and editor tabs share this convention. It does not rename plugin IDs, commands or note files. Plugins read the setting and update headings inside their own content separately.
+The current host recognizes a workspace string setting keyed `<view.id>.title` as a navigation-title override. Use `scope: "workspace"`; empty or whitespace-only values fall back to the localized view `title`. The left sidebar and editor tabs share this convention. It does not rename plugin IDs, commands or note files. Plugins read the setting and update headings inside their own content separately.
 
 ## Title bar views and plugin settings pages
 

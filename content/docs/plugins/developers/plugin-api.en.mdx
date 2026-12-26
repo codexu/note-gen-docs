@@ -36,7 +36,7 @@ The package has no runtime dependencies and does not require DOM types in the Ty
 
 | Export | Type or purpose |
 | --- | --- |
-| `PLUGIN_API_VERSION` | Concrete host API version described by this package; `"0.1.4"` in SDK 0.1.6 |
+| `PLUGIN_API_VERSION` | Concrete host API version described by this package; `"0.1.12"` in SDK 0.1.14 |
 | `PLUGIN_ERROR_CODES` | Read-only list of every stable `PluginErrorCode` |
 | `PluginError` | Error class with `code`, `message`, and optional `details` |
 | `isPluginError(value)` | Structurally recognizes a known plugin error across Workers or realms |
@@ -126,6 +126,9 @@ It is not a native browser `AbortSignal`. Do not use `instanceof AbortSignal` or
 | --- | --- | --- |
 | `plugin` | `id`, `version`, `apiVersion` | Read-only instance metadata |
 | `signal` | `throwIfAborted()` and abort listeners | None; used to stop asynchronous work |
+| `ai` | `generate`, `cancel`, `onDidStream` | Main window with `ai.generate` |
+| `chat` | `setDraft({ text, mode: "append" })` | Requires `chat.write`. The user sends the draft. Limit 20,000 characters in total. |
+| `records` | `list`, `read`, `tags`, `create`, `update`, `onDidChange` | Application-wide record grants |
 | `commands` | `handle(commandId, handler)` | Command must be declared in the manifest |
 | `workspace` | `getCurrent()`, `onDidChange` | None; returns only an opaque ID and display name |
 | `calendar` | `resolveDay(options)` | None; accepts an IANA time zone and `HH:mm` day boundary |
@@ -197,8 +200,8 @@ import { PLUGIN_API_VERSION } from "@notegen/plugin-api";
 import type { PluginActivate } from "@notegen/plugin-api";
 
 export const activate: PluginActivate = async (ctx) => {
-  // PLUGIN_API_VERSION === "0.1.4"
-  // ctx.plugin.apiVersion === "0.1.4" in the current host
+  // PLUGIN_API_VERSION === "0.1.12"
+  // ctx.plugin.apiVersion === "0.1.12" in the current host
 };
 ~~~
 
@@ -254,4 +257,4 @@ The SDK has completed its initial npm publication. Changes to published package 
 
 ## Resource and title bar types
 
-SDK `0.1.6` exports `PluginTitleBarLocation` and describes protocol `0.1.4`. `PluginManifestV1.resources` covers themes, languages, file icons, and document previews; resource-only packages may omit `entry`. See [resource extensions](/en/docs/plugins/developers/resources) and [title bar components](/en/docs/plugins/developers/title-bar) before choosing the required host range.
+SDK `0.1.14` exports `PluginTitleBarLocation` and describes protocol `0.1.12`. `PluginManifestV1.resources` covers themes, languages, file icons, and document previews; resource-only packages may omit `entry`. See [resource extensions](/en/docs/plugins/developers/resources) and [title bar components](/en/docs/plugins/developers/title-bar) before choosing the required host range.

@@ -36,7 +36,7 @@ export const activate: PluginActivate = async (ctx) => {
 
 | 导出 | 类型或作用 |
 | --- | --- |
-| `PLUGIN_API_VERSION` | 当前包描述的具体宿主 API 版本，SDK 0.1.6 中为 `"0.1.4"` |
+| `PLUGIN_API_VERSION` | 当前包描述的具体宿主 API 版本，SDK 0.1.14 中为 `"0.1.12"` |
 | `PLUGIN_ERROR_CODES` | 全部稳定 `PluginErrorCode` 的只读列表 |
 | `PluginError` | 带 `code`、`message` 和可选 `details` 的错误类 |
 | `isPluginError(value)` | 跨 Worker/realm 按结构识别已知插件错误 |
@@ -126,6 +126,9 @@ interface PluginAbortSignal {
 | --- | --- | --- |
 | `plugin` | `id`、`version`、`apiVersion` | 只读当前实例信息 |
 | `signal` | `throwIfAborted()`、abort 监听 | 无；用于停止异步工作 |
+| `ai` | `generate`、`cancel`、`onDidStream` | 需要 `ai.generate`，主窗口可用 |
+| `chat` | `setDraft({ text, mode: "append" })` | 需要 `chat.write`，追加后由用户发送，草稿总长上限 20,000 |
+| `records` | `list`、`read`、`tags`、`create`、`update`、`onDidChange` | 记录权限按应用授权 |
 | `commands` | `handle(commandId, handler)` | 命令必须在 manifest 声明 |
 | `workspace` | `getCurrent()`、`onDidChange` | 无；只返回不透明 ID 和名称 |
 | `calendar` | `resolveDay(options)` | 无；使用 IANA 时区和 `HH:mm` 日界线 |
@@ -200,8 +203,8 @@ import { PLUGIN_API_VERSION } from "@notegen/plugin-api";
 import type { PluginActivate } from "@notegen/plugin-api";
 
 export const activate: PluginActivate = async (ctx) => {
-  // PLUGIN_API_VERSION === "0.1.4"
-  // ctx.plugin.apiVersion === "0.1.4"（当前宿主）
+  // PLUGIN_API_VERSION === "0.1.12"
+  // ctx.plugin.apiVersion === "0.1.12"（当前宿主）
 };
 ~~~
 
@@ -253,4 +256,4 @@ SDK 已完成 npm 首发。修改已发布包的内容需要提升对应包版�
 
 ## 资源与顶部组件类型
 
-SDK `0.1.6` 导出 `PluginTitleBarLocation`，对应协议 `0.1.4`。`PluginManifestV1.resources` 包括主题、应用界面语言、文件图标和文档预览；无脚本资源包可以省略 `entry`。选择最低宿主协议前，先阅读[资源扩展](/cn/docs/plugins/developers/resources)与[顶部自定义组件](/cn/docs/plugins/developers/title-bar)。
+SDK `0.1.14` 导出 `PluginTitleBarLocation`，对应协议 `0.1.12`。`PluginManifestV1.resources` 包括主题、应用界面语言、文件图标和文档预览；无脚本资源包可以省略 `entry`。选择最低宿主协议前，先阅读[资源扩展](/cn/docs/plugins/developers/resources)与[顶部自定义组件](/cn/docs/plugins/developers/title-bar)。

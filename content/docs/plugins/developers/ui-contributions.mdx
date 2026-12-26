@@ -180,10 +180,10 @@ await ctx.ui.statusBar.update("com.example.stats.summary", {
 
 ## 声明式侧边栏与对话框
 
-插件可以声明宿主渲染的左、右侧边栏视图，以及 `editor-tab` 编辑区标签页：
+插件可在左侧栏（`left-sidebar`）或编辑区标签页（`editor-tab`）显示视图。右侧对话区不接受插件标签页。
 
 ~~~json
-{ "contributes": { "views": [{ "id": "com.example.stats.details", "title": "统计详情", "location": "right-sidebar", "icon": "chart-bar" }] } }
+{ "contributes": { "views": [{ "id": "com.example.stats.details", "title": "统计详情", "location": "left-sidebar", "icon": "chart-bar" }] } }
 ~~~
 
 运行时通过 `ctx.ui.views.update(id, { blocks })` 更新内容，通过 `ctx.ui.views.open(id)` 打开。`ctx.ui.openDialog(options)` 可显示对话框，通过 `ctx.ui.closeDialog(id)` 关闭自己的对话框。支持 `heading`、`text`、`list`、`key-value`、`actions`、`form`、`table`、`tree`；所有按钮、表单和树节点只能调用当前插件 manifest 已声明的命令。当前 API 0.1.1 还支持布局、工具栏、交互列表等组件，完整字段见 [界面组件参考](/cn/docs/plugins/developers/ui-components)。每个 blocks 数组最多 50 项，整份文档最多 200 个 block、嵌套深度 6、128 KiB。Markdown 只能通过宿主渲染的 `markdown` block 展示，不能注入 HTML、脚本或样式。禁用、更新、卸载或运行失败时动态内容会被清除。
@@ -392,7 +392,7 @@ await ctx.commands.executeHost('app.openPluginSettings');
 
 ## 用户自定义视图名称
 
-当前宿主约定：声明 key 为 `<view.id>.title` 的工作区 string 设置，可让用户自定义该视图的导航标题。该设置必须使用 `scope: "workspace"`；空字符串或纯空白回退到视图的本地化 `title`。左侧栏、右侧栏和编辑器标签共用此规则；不会更改插件 ID、命令名称或笔记文件名。视图内容中的标题由插件通过设置读取并更新。
+当前宿主约定：声明 key 为 `<view.id>.title` 的工作区 string 设置，可让用户自定义该视图的导航标题。该设置必须使用 `scope: "workspace"`；空字符串或纯空白回退到视图的本地化 `title`。左侧栏和编辑器标签共用此规则；不会更改插件 ID、命令名称或笔记文件名。视图内容中的标题由插件通过设置读取并更新。
 
 ## 顶部视图与插件独立设置页
 

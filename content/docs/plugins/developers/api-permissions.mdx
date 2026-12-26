@@ -21,7 +21,7 @@ export const activate: PluginActivate = async (ctx) => {
 
 `PluginContext` 包含 `log`、`commands`、`workspace`、`calendar`、`fileIcons`、`notes`、`attachments`、`editor`、`storage`、`ui`、`network`、`i18n` 和 `settings` 命名空间，以及生命周期用的 `signal`。本页说明它们的行为；完整签名以包导出的 `PluginContext` 及相关类型为准。
 
-`ctx.plugin.id` 和 `ctx.plugin.version` 来自当前插件 manifest。`ctx.plugin.apiVersion` 不是 manifest 中的兼容范围，而是宿主实际提供的 API 版本；SDK 0.1.5 中为 `"0.1.3"`。manifest 可继续声明兼容范围 `"apiVersion": "^0.1.0"`。
+`ctx.plugin.id` 和 `ctx.plugin.version` 来自当前插件 manifest。`ctx.plugin.apiVersion` 不是 manifest 中的兼容范围，而是宿主实际提供的 API 版本；SDK 0.1.14 中为 `"0.1.12"`。manifest 可继续声明兼容范围 `"apiVersion": "^0.1.0"`。
 
 参数和返回值必须可 JSON 序列化。一次桥接消息约有 2.125 MiB 上限；超限返回 `QuotaExceeded`。
 
@@ -46,6 +46,10 @@ export const activate: PluginActivate = async (ctx) => {
 | `notes.move` | `workspace-folder` | 在获准目录之间移动 Markdown，不覆盖目标 |
 | `attachments.read` | 文件或目录 scope | 读取支持格式的附件，返回 Base64 |
 | `attachments.create` | `workspace-folder` | 创建新附件，不覆盖目标 |
+| `ai.generate` | `application` | 使用已配置的主模型，可能产生费用。插件不接触模型密钥 |
+| `chat.write` | `application` | 追加或替换主窗口草稿，不自动发送 |
+| `chat.read` | `application` | 查看用户当前操作消息的元数据，不含正文 |
+| `records.read` / `records.write` | `application` | 读写应用范围的记录，目录授权不限制记录访问 |
 | `network.fetch` | `network-origins` | 访问用户逐项授权的公开 HTTPS origin |
 
 权限彼此不隐含。`notes.open` 不能读取正文；`notes.create` 不能覆盖已有文件；`editor.read` 不能枚举后台标签。
@@ -423,7 +427,7 @@ do {
 
 ## 当前未开放的能力
 
-普通插件上下文不提供 AI、secret、网络二进制响应、原始文件系统、SQL、进程、Tauri command、自定义 HTML/WebView 或原生能力。附件通过单独的受控 Base64 接口传输，不意味着开放原始文件系统。声明未知权限会让插件安装失败。
+普通插件上下文不提供模型密钥、网络二进制响应、原始文件系统、SQL、进程、Tauri command、自定义 HTML/WebView 或原生能力。附件通过单独的受控 Base64 接口传输，不意味着开放原始文件系统。声明未知权限会让插件安装失败。
 
 ## 日志与数据恢复
 
@@ -445,3 +449,48 @@ try {
 ## 图标规则与预览访问
 
 `ctx.fileIcons.setRules(rules)` 替换运行时图标规则，`clear()` 恢复该插件的静态规则，两者均不授予文件访问能力。预览脚本使用私有 MessagePort，在 `attachments.read` 授权内读取当前显示文件；不能访问宿主 DOM 或任意 Tauri command。完整协议见[资源扩展](/cn/docs/plugins/developers/resources)。
+
+
+## 桌面服务预览（协议 0.1.13）
+
+以下独立的应用级授权正在开发。`credentials.use` 必须通过 `aliases` 数组声明 1 到 12 个唯一别名，在 `description` 中写明用途。还需要用户批准 HTTPS 地址并在宿主对话框配置凭据。`chat.message.read` 只读取用户确认的一条消息。用户在聊天输入框键入 `/`，从「插件引用」中选择来源。`chat.context.provide` 仅接收用户主动提交的检索词和检索限制，引用由用户选择。`tasks.schedule` 仍需用户在插件设置中单独启用。原有 `chat.read` 只提供元数据。
+
+已保存笔记的可选字段 `stableId` 仅在本设备的当前工作区内使用，以 `revision` 判断内容变化。不要把旧字段 `id` 当作持久化远程文档键。未观察到的移动需要重新核对。
+
+### 本地向量和云端凭据
+
+主窗口提供 `workspace-vectors` 时，插件可用 `ctx.storage.vectors.upsert({ id, text, embedding })` 保存自行计算的向量。相同 ID 会更新原记录。数据按发布来源、插件和工作区隔离，上限为 1,000 条和 32 MiB。它不授予笔记索引读取权限。向量维度须一致，范围为 1 到 2,048。
+
+用 `ctx.storage.vectors.search({ embedding, limit: 10, threshold: 0.08, literal: query })` 检索，返回 ID、正文和余弦相似度。可选的完整关键词命中会优先返回，即使低于阈值。用户主动调用命令并确认后，可用 `ctx.storage.vectors.clear()` 清空当前集合。
+
+本地模式可将网络和凭据权限设为可选。使用云端时分别核对来源和凭据授权。原生请求默认使用 Bearer。需要 Token 鉴权时，先检查 `credential-token` 能力，然后在 `ctx.network.fetch` 中同时传入凭据别名 `credential` 和 `credentialScheme: 'Token'`。密钥由宿主注入。
+
+### 查询笔记与局部修改
+
+使用桌面主窗口的候选接口前，分别检查 `note-query` 和 `note-patch` 能力，以及当前工作区的授权。
+
+| 方法 | 权限 | 行为 |
+| --- | --- | --- |
+| `ctx.notes.query(options)` | `notes.list`、`notes.read` | 递归查询已保存的 Markdown。每页先扫描 1 至 32 个文件，再筛选结果。 |
+| `ctx.notes.patch(options)` | `notes.read`、`notes.write` | 对一个已关闭的文件执行 1 至 100 处修改，全部通过校验后才写入。 |
+
+~~~ts
+const page = await ctx.notes.query({
+  folder: 'Notes', tag: 'project', equals: { status: 'active' },
+  include: ['properties', 'headings', 'tasks'], limit: 20,
+})
+~~~
+
+默认返回顶层 YAML 属性和标签。仅请求 `tasks` 时忽略没有任务的笔记。标题和任务的行号从 1 开始，UTF-16 偏移量从 0 开始。即使当前页为空，也应继续传入 `cursor: page.nextCursor`，直到没有游标。若 `incomplete` 为真，向用户提示部分内容被跳过。每页最多扫描 16 MiB。
+
+用户确认勾选任务时，可使用查询结果中的笔记版本和复选框原字符。
+
+~~~ts
+await ctx.notes.patch({
+  path: item.path,
+  expectedRevision: item.revision,
+  edits: [{ from: task.offset, to: task.offset + 1, expectedText: task.marker, text: 'x' }],
+})
+~~~
+
+每个范围左闭右开，不可重叠。插入时起止位置相同，原文为空字符串。版本或原文不匹配会返回 `StaleRevision`，需要重新读取。目标仍在编辑器中打开时返回 `EditorBusy`。插件不得自动关闭用户的笔记。

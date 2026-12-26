@@ -371,3 +371,12 @@ pnpm exec notegen-plugin dev
 在 NoteGen 中启用开发者模式，导入 `.notegen/package` 并启用插件。主窗口自动每两秒比较已安装快照与产物的完整性清单，变化时执行完整校验和导入。不需要“重载”按钮或“自动重载”开关。关闭设置页后继续监听，宿主重启后恢复；禁用插件暂停重载，关闭开发者模式清除监听。
 
 宿主不会执行本地脚本，扩大的权限仍需审核。失败记录到日志，同一失败产物不会无限重试；生成不同的新产物或重启宿主后重试。重载会重建运行时和界面，表单草稿不会保留，这不是保留组件状态的热更新。
+
+
+## 开发版预览
+
+[SDK 0.1.15 开发指南](https://github.com/codexu/note-gen-plugin-sdk/blob/main/SERVICE-PLUGINS.md) 记录了预览版命令。请先用 `notegen-plugin --help` 核对本机版本。服务模板需要桌面主窗口支持协议 0.1.13，前一版 SDK 0.1.14 对应协议 0.1.12。
+
+- 创建项目时指定目录和 `--template selection --guides --workflow`，即可生成选区命令、AI 开发指引和只读预检工作流。
+- 在开发者模式导出宿主能力，用 `doctor --host notegen-host.json` 核对支持范围。具体授权仍需用户确认。
+- `release prepare` 预览打包方案，`submit --dry-run` 在本地生成登记变更与 PR 草稿。两步都不会上架插件。
